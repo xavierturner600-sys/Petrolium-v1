@@ -294,3 +294,37 @@ td input,td select{padding:7px 10px;font-size:13.5px}
 .linkbtn{background:none;border:0;padding:0;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
 .linkbtn:hover{text-decoration:underline}
 td.wrap{white-space:normal;min-width:180px}
+
+
+/* ---------- login page: Pixabay petrol-station photo background ---------- */
+body:has(.auth){
+  position:relative;
+  isolation:isolate;
+  background-image:
+    linear-gradient(135deg,rgba(8,13,18,.76),rgba(8,13,18,.48) 48%,rgba(8,13,18,.78)),
+    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg");
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+body:has(.auth)::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(180deg,rgba(5,10,14,.12),rgba(5,10,14,.38));
+  pointer-events:none;
+}
+.auth__card{
+  background:rgba(235,239,241,.92);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border-color:rgba(255,255,255,.48);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 24px 70px rgba(0,0,0,.42);
+}
+:root[data-theme=dark] .auth__card{
+  background:rgba(35,40,44,.92);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.55);
+}
