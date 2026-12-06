@@ -1,0 +1,3 @@
+# Only for running locally with `npm run dev`. Copy to .dev.vars (never upload that file).
+SETUP_KEY=choose-a-long-random-setup-key
+PEPPER=choose-another-long-random-string-at-least-32-characters

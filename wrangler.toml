@@ -1,0 +1,19 @@
+name = "mustafa-petroleum"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"          # the Worker decides which page is shown, so login stays protected
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mustafa-petroleum"
+database_id = "cc3c9f74-f85a-4c1e-8195-e76affa4b8f1"
+migrations_dir = "migrations"
+
+[vars]
+TZ_OFFSET_HOURS = "5"           # Pakistan time
+PBKDF2_ITER = "100000"          # password hashing cost (Cloudflare's maximum)

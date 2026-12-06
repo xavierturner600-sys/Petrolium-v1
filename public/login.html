@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in – Mustafa Petroleum Service</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#5ea86f">
+<script src="/js/theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.500 10.500Z"/></symbol></svg>
+<button class="round-btn theme-fixed" id="btnTheme" type="button" aria-label="Switch theme"><svg class="ico ico-moon"><use href="#i-moon"/></svg><svg class="ico ico-sun"><use href="#i-sun"/></svg></button>
+<main class="auth">
+  <form class="card auth__card" id="f" novalidate>
+    <a class="brand" href="/login"><span class="brand__dot"></span>Mustafa Petroleum</a>
+    <h1 id="title">Sign in</h1>
+    <p id="sub">Enter your username and password to open the dashboard.</p>
+    <label class="field hidden" id="keyRow">Setup key<input name="setup_key" type="password" autocomplete="off"><span class="field__hint">The SETUP_KEY secret you stored in Cloudflare.</span></label>
+    <label class="field">Username<input name="username" autocomplete="username" required></label>
+    <label class="field hidden" id="nameRow">Your first name<input name="displayName" autocomplete="given-name" maxlength="24" placeholder="Used in the greeting"></label>
+    <label class="field">Password<input name="password" type="password" autocomplete="current-password" required><span class="field__hint hidden" id="hint">10+ characters with letters and numbers.</span></label>
+    <label class="field hidden" id="pw2Row">Repeat password<input name="password2" type="password" autocomplete="new-password"></label>
+    <p class="form__err" id="err" role="alert"></p>
+    <button class="dark-btn" type="submit" id="go" style="justify-content:center">Sign in</button>
+  </form>
+</main>
+<script src="/vendor/gsap.min.js"></script>
+<script src="/js/login.js"></script>
+</body></html>
