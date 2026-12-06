@@ -328,3 +328,22 @@ body:has(.auth)::before{
   border-color:rgba(255,255,255,.18);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.55);
 }
+
+
+/* ---------- reliable login-only photo background ---------- */
+html:has(body.login-page){background:#081018!important}
+body.login-page{
+  position:relative;
+  isolation:isolate;
+  background:transparent!important;
+}
+body.login-page::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:
+    linear-gradient(135deg,rgba(8,13,18,.58),rgba(8,13,18,.28) 48%,rgba(8,13,18,.62)),
+    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg") center/cover no-repeat;
+  pointer-events:none;
+}
