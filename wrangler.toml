@@ -10,8 +10,8 @@ html_handling = "none"          # the Worker decides which page is shown, so log
 
 [[d1_databases]]
 binding = "DB"
-database_name = "mustafa-petroleum"
-database_id = "cc3c9f74-f85a-4c1e-8195-e76affa4b8f1"
+database_name = "petrolium-dashboard-v1"
+database_id = "06ac7a66-4d32-45b7-b800-e939b98a7e4c"
 migrations_dir = "migrations"
 
 [vars]

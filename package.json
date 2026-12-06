@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "db:local": "wrangler d1 migrations apply mustafa-petroleum --local",
-    "db:remote": "wrangler d1 migrations apply mustafa-petroleum --remote",
+    "db:remote": "wrangler d1 migrations apply petrolium-dashboard-v1 --remote",
     "deploy": "wrangler deploy"
   },
   "devDependencies": { "wrangler": "^4.170.0" }
