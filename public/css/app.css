@@ -347,3 +347,19 @@ body.login-page::before{
     url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg") center/cover no-repeat;
   pointer-events:none;
 }
+
+
+/* Login page photo: apply directly to body to avoid pseudo-layer stacking issues. */
+body.login-page{
+  background-color:#081018!important;
+  background-image:
+    linear-gradient(135deg,rgba(8,13,18,.42),rgba(8,13,18,.18) 48%,rgba(8,13,18,.48)),
+    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg")!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+}
+@media(max-width:700px){
+  body.login-page{background-attachment:scroll!important}
+}
