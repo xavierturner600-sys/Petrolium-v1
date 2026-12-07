@@ -343,3 +343,128 @@ body:not(.login-page)::before{
     url("/img/login-bg.jpg") center center / cover no-repeat;
 }
 body:not(.login-page) .stage{position:relative}
+
+
+/* =========================================================
+   GLASSMORPHISM UI — frosted panels over the petrol-station photo
+   Visual-only layer: keeps existing layout, IDs and interactions.
+   ========================================================= */
+:root{
+  --ink:#f4f7f8; --ink2:#e0e8eb; --mute:#b7c3c9;
+  --line:rgba(255,255,255,.16);
+  --bg-solid:#10151b;
+  --plate:rgba(20,29,36,.58); --plate-edge:rgba(255,255,255,.22);
+  --card:rgba(20,29,36,.58); --card-s:rgba(255,255,255,.08);
+  --hover:rgba(255,255,255,.12); --input:rgba(7,15,21,.58);
+  --row:rgba(255,255,255,.055); --row-hover:rgba(255,255,255,.12);
+  --inset:rgba(255,255,255,.12); --shadow:rgba(0,0,0,.38);
+  --hi:rgba(255,255,255,.18); --lo:rgba(0,0,0,.24);
+  --acc-bg:#58bd78; --acc-ink:#07160c; --acc-hover:#7cda99;
+  --btn:linear-gradient(135deg,rgba(93,196,126,.96),rgba(39,133,78,.94));
+  --btn-ink:#06170c; --btn-edge:rgba(167,255,190,.42);
+  --key:rgba(255,255,255,.10); --key-ink:#f4f7f8;
+  --modal:rgba(20,29,36,.94);
+  --glass:rgba(255,255,255,.10); --tk-line:rgba(255,255,255,.7);
+  --tk-mute:#d0dce1; --tk-shine:#fff;
+  --banner-bg:rgba(110,36,32,.76); --banner-ink:#ffe7e4;
+  --warn-bg:rgba(112,78,20,.78); --warn-ink:#fff0c2;
+  color:#f4f7f8; color-scheme:dark;
+}
+:root[data-theme=dark]{
+  --ink:#f4f7f8; --ink2:#e0e8eb; --mute:#b7c3c9;
+  --line:rgba(255,255,255,.16);
+  --plate:rgba(20,29,36,.58); --plate-edge:rgba(255,255,255,.22);
+  --card:rgba(20,29,36,.58); --card-s:rgba(255,255,255,.08);
+  --hover:rgba(255,255,255,.12); --input:rgba(7,15,21,.58);
+  --row:rgba(255,255,255,.055); --row-hover:rgba(255,255,255,.12);
+  --hi:rgba(255,255,255,.18); --lo:rgba(0,0,0,.24);
+  --key:rgba(255,255,255,.10); --key-ink:#f4f7f8;
+  --modal:rgba(20,29,36,.94); --glass:rgba(255,255,255,.10);
+  color-scheme:dark;
+}
+html:has(body:not(.login-page)){background:#10151b}
+body:not(.login-page)::before{
+  background:
+    linear-gradient(135deg,rgba(5,12,18,.66),rgba(5,12,18,.42) 52%,rgba(5,12,18,.72)),
+    url("/img/login-bg.jpg") center center / cover no-repeat;
+}
+.top,.side,.card,.auth__card,.modal{
+  background:rgba(18,29,37,.58)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  backdrop-filter:blur(18px) saturate(145%);
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),
+    0 14px 38px rgba(0,0,0,.28)!important;
+}
+.card{border-radius:20px}
+.top,.side{border-radius:20px}
+.auth__card{background:rgba(18,29,37,.70)!important}
+.hello__title,.view__title,.card__title,.brand,.big,.stat__num,
+.auth__card h1,.modal__head h2,.tab,.side__label,.field{
+  color:var(--ink);text-shadow:none!important;
+}
+.brand__dot{box-shadow:0 0 0 2px rgba(255,255,255,.20),0 0 18px rgba(79,176,105,.55)}
+.tabs,.seg-choice,.seg__bar,.bars,.pchart,.dipline,.dropzone,.hb__track{
+  background:rgba(5,13,19,.48)!important;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 8px rgba(0,0,0,.26),0 1px 0 rgba(255,255,255,.08)!important;
+}
+.tabs__pill{background:linear-gradient(135deg,rgba(103,218,143,.95),rgba(37,128,75,.95));border:1px solid rgba(190,255,207,.35);box-shadow:0 5px 18px rgba(40,170,91,.28)}
+.tab{color:#dbe5e9;text-shadow:none!important}
+.tab.is-active{color:#07170d}
+.tab:not(.is-active):hover{background:rgba(255,255,255,.10)}
+.role-tag,.tag,.badge{backdrop-filter:blur(10px)}
+.role-tag{background:rgba(255,255,255,.09);color:#e6eef1;box-shadow:none;border:1px solid rgba(255,255,255,.13)}
+.chip-btn,.pill-btn,.round-btn{
+  background:rgba(255,255,255,.09);color:#f4f7f8;
+  border:1px solid rgba(255,255,255,.20);text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 16px rgba(0,0,0,.18);
+}
+.dark-btn{
+  background:linear-gradient(135deg,rgba(106,218,145,.98),rgba(42,139,81,.98));
+  color:#06170c;border:1px solid rgba(193,255,210,.45);text-shadow:none;
+  box-shadow:0 7px 20px rgba(36,155,84,.25),inset 0 1px 0 rgba(255,255,255,.38);
+}
+.chip-btn:hover,.pill-btn:hover,.round-btn:hover{background:rgba(255,255,255,.16)}
+.field input,.field select,td input,td select,.search,.reno-tools .search,.range input[type=date]{
+  background:rgba(4,12,18,.56);color:#f4f7f8;
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:inset 0 1px 5px rgba(0,0,0,.22);
+}
+.field input::placeholder,.search::placeholder{color:#aebdc4}
+.field input:focus,.field select:focus,td input:focus,td select:focus,.search:focus,.reno-tools .search:focus{
+  border-color:#72d995;box-shadow:0 0 0 3px rgba(91,206,130,.18);
+}
+td{background:rgba(255,255,255,.055);color:#edf3f5;border-color:rgba(255,255,255,.09)}
+td:first-child,td:last-child{border-color:rgba(255,255,255,.09)}
+th{color:#c2d0d6;text-shadow:none}
+tbody tr:hover td{background:rgba(255,255,255,.12)}
+tfoot td{background:rgba(55,151,91,.82);color:#fff}
+.kv,.acc__item{box-shadow:none}
+.kv{border-bottom-color:rgba(255,255,255,.12)}
+.acc__head{color:#f1f5f6}
+.modal{color:#f4f7f8}
+.modal::backdrop{background:rgba(2,8,12,.66);backdrop-filter:blur(8px)}
+.toast{backdrop-filter:blur(14px)}
+.banner{border-color:rgba(255,255,255,.15);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.tag{background:rgba(255,255,255,.12);color:#edf4f6;border:1px solid rgba(255,255,255,.14);box-shadow:none}
+.tag.web{background:rgba(230,210,140,.2);color:#fff0bd}
+.tag.ok{background:rgba(80,180,108,.22);color:#c8f5d3}
+.tag.warn{background:rgba(230,170,70,.22);color:#ffe5b0}
+.tag.bad{background:rgba(220,90,80,.22);color:#ffd1cc}
+.linkbtn{color:#f4f7f8}
+.seg-choice button{color:#e3ecef;text-shadow:none}
+.seg-choice button.on{background:rgba(82,190,119,.88);color:#07170d;border-color:rgba(185,255,205,.35);text-shadow:none}
+.dipline{color:#eaf1f3}
+.dipline b,.tank__foot b{color:#fff}
+@media(max-width:900px){
+  .side{background:rgba(18,29,37,.72)!important}
+  .tabs{background:rgba(5,13,19,.48)!important}
+}
+@media(max-width:640px){
+  .card{padding:20px 18px}
+  .auth__card{padding:28px 22px}
+}
+@media(prefers-reduced-transparency:reduce){
+  .top,.side,.card,.auth__card,.modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(15,24,31,.94)!important}
+}
