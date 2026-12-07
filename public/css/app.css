@@ -296,25 +296,20 @@ td input,td select{padding:7px 10px;font-size:13.5px}
 td.wrap{white-space:normal;min-width:180px}
 
 
-/* ---------- login page: Pixabay petrol-station photo background ---------- */
-body:has(.auth){
-  position:relative;
-  isolation:isolate;
+/* ---------- login page: petrol-station photo background ---------- */
+html:has(body.login-page){background:#0d0a10}
+body.login-page{
+  background-color:#0d0a10!important;
   background-image:
-    linear-gradient(135deg,rgba(8,13,18,.76),rgba(8,13,18,.48) 48%,rgba(8,13,18,.78)),
-    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg");
-  background-position:center;
-  background-size:cover;
-  background-repeat:no-repeat;
-  background-attachment:fixed;
+    linear-gradient(135deg,rgba(8,13,18,.35),rgba(8,13,18,.10) 50%,rgba(8,13,18,.40)),
+    url("/img/login-bg.jpg")!important;
+  background-position:center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
 }
-body:has(.auth)::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  background:linear-gradient(180deg,rgba(5,10,14,.12),rgba(5,10,14,.38));
-  pointer-events:none;
+@media(max-width:700px){
+  body.login-page{background-attachment:scroll!important}
 }
 .auth__card{
   background:rgba(235,239,241,.92);
@@ -327,39 +322,4 @@ body:has(.auth)::before{
   background:rgba(35,40,44,.92);
   border-color:rgba(255,255,255,.18);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.55);
-}
-
-
-/* ---------- reliable login-only photo background ---------- */
-html:has(body.login-page){background:#081018!important}
-body.login-page{
-  position:relative;
-  isolation:isolate;
-  background:transparent!important;
-}
-body.login-page::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  background:
-    linear-gradient(135deg,rgba(8,13,18,.58),rgba(8,13,18,.28) 48%,rgba(8,13,18,.62)),
-    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg") center/cover no-repeat;
-  pointer-events:none;
-}
-
-
-/* Login page photo: apply directly to body to avoid pseudo-layer stacking issues. */
-body.login-page{
-  background-color:#081018!important;
-  background-image:
-    linear-gradient(135deg,rgba(8,13,18,.42),rgba(8,13,18,.18) 48%,rgba(8,13,18,.48)),
-    url("https://cdn.pixabay.com/photo/2016/11/19/15/12/filling-station-1839760_1280.jpg")!important;
-  background-position:center center!important;
-  background-size:cover!important;
-  background-repeat:no-repeat!important;
-  background-attachment:fixed!important;
-}
-@media(max-width:700px){
-  body.login-page{background-attachment:scroll!important}
 }

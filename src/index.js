@@ -5,7 +5,7 @@ import { credit } from './credit.js';
 import { dashboardData, addEntry, deleteEntry, registerPreview, registerApply, renovationGet, renovationPreview, renovationApply } from './register.js';
 
 // files anyone may load (login page only). Everything else needs a valid session.
-const PUBLIC = new Set(['/login.html', '/js/login.js', '/js/theme.js', '/css/app.css', '/vendor/gsap.min.js', '/favicon.svg', '/img/logo.jpg', '/img/horizon.png']);
+const PUBLIC = new Set(['/login.html', '/js/login.js', '/js/theme.js', '/css/app.css', '/vendor/gsap.min.js', '/favicon.svg', '/img/logo.jpg', '/img/horizon.png', '/img/login-bg.jpg']);
 const asset = (env, req, path) => env.ASSETS.fetch(new Request(new URL(path, req.url), { method: 'GET', headers: req.headers }));
 
 export default {
