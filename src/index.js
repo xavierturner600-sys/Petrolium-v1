@@ -96,6 +96,11 @@ async function apiRoute(req, env, url) {
         await audit(env, uname.slice(0, 40), 'login_failed', ip);
         bad('Wrong username or password', 401);
       }
+      // Viewer accounts use the password assigned by the admin and can access read-only data immediately.
+      // Clear any legacy first-login flag for viewers created before this behavior was corrected.
+      if (u.role === 'viewer' && u.must_change) {
+        await DB.prepare('UPDATE users SET must_change = 0 WHERE id = ?1').bind(u.id).run();
+      }
       const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
       const t = now();
       await DB.batch([
@@ -178,7 +183,7 @@ async function apiRoute(req, env, url) {
         const b = await body(), username = checkUsername(b.username);
         if (!ROLES.includes(b.role)) bad('Choose a role: admin, viewer or dip');
         checkNewPassword(b.password, username);
-        try { await DB.prepare('INSERT INTO users (username, display_name, pw_hash, role, must_change) VALUES (?1,?2,?3,?4,1)').bind(username, str(b.displayName || username, 24, 'Name'), await hashPw(env, b.password), b.role).run(); }
+        try { await DB.prepare('INSERT INTO users (username, display_name, pw_hash, role, must_change) VALUES (?1,?2,?3,?4,?5)').bind(username, str(b.displayName || username, 24, 'Name'), await hashPw(env, b.password), b.role, b.role === 'viewer' ? 0 : 1).run(); }
         catch (e) { if (String(e).includes('UNIQUE')) bad('Username already exists', 409); throw e; }
         await audit(env, sess.username, 'user_created', `${username} (${b.role})`);
         return json({ ok: true });
