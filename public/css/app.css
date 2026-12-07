@@ -468,3 +468,30 @@ tfoot td{background:rgba(55,151,91,.82);color:#fff}
 @media(prefers-reduced-transparency:reduce){
   .top,.side,.card,.auth__card,.modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(15,24,31,.94)!important}
 }
+
+
+/* Horizon branding and collapsible desktop sidebar */
+.brand{gap:11px}
+.brand__logo{display:block;width:42px;height:42px;object-fit:contain;flex:0 0 42px;border-radius:50%;filter:drop-shadow(0 2px 8px rgba(0,0,0,.28))}
+.login-page .brand__logo{width:54px;height:54px;flex-basis:54px}
+.side__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}
+.side__head .side__label{margin:4px 6px}
+.side-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#edf4f6;font-size:12px;cursor:pointer;white-space:nowrap}
+.side-toggle .ico{width:16px;height:16px}
+.side-toggle:hover{background:rgba(255,255,255,.17)}
+@media(min-width:901px){
+  .shell{transition:grid-template-columns .28s ease}
+  body.sidebar-collapsed .shell{grid-template-columns:78px minmax(0,1fr)}
+  body.sidebar-collapsed .side{padding:14px 9px}
+  body.sidebar-collapsed .side__head{justify-content:center;margin:0 0 12px}
+  body.sidebar-collapsed .side__head .side__label,
+  body.sidebar-collapsed .side__foot,
+  body.sidebar-collapsed .tabs__group,
+  body.sidebar-collapsed .tab span{display:none}
+  body.sidebar-collapsed .side-toggle{width:44px;height:40px;padding:0}
+  body.sidebar-collapsed .side-toggle span{display:none}
+  body.sidebar-collapsed .side-toggle .ico{transform:rotate(180deg)}
+  body.sidebar-collapsed .tab{justify-content:center;padding:12px 8px}
+  body.sidebar-collapsed .tab .ico{width:21px;height:21px}
+}
+@media(max-width:900px){.side-toggle{display:none}}

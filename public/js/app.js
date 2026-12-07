@@ -556,3 +556,27 @@ setInterval(async () => {
     const v = location.hash.slice(1); await go(allowed.includes(v) ? v : allowed[0], "full");
   } catch (e) { $("#view").innerHTML = '<div class="banner">' + esc(e.message) + "</div>"; }
 })();
+
+
+/* Collapsible desktop navigation */
+(function(){
+  const btn=document.getElementById("btnSideToggle");
+  if(!btn)return;
+  const key="petrolium-sidebar-collapsed";
+  const apply=collapsed=>{
+    document.body.classList.toggle("sidebar-collapsed",collapsed);
+    btn.setAttribute("aria-label",collapsed?"Show sidebar":"Hide sidebar");
+    btn.title=collapsed?"Show sidebar":"Hide sidebar";
+    const label=btn.querySelector("span"); if(label) label.textContent=collapsed?"Show":"Hide";
+    const icon=btn.querySelector("use"); if(icon) icon.setAttribute("href","#i-side");
+    window.dispatchEvent(new Event("resize"));
+  };
+  let collapsed=false;
+  try{collapsed=localStorage.getItem(key)==="1"}catch(e){}
+  apply(collapsed);
+  btn.addEventListener("click",()=>{
+    collapsed=!document.body.classList.contains("sidebar-collapsed");
+    apply(collapsed);
+    try{localStorage.setItem(key,collapsed?"1":"0")}catch(e){}
+  });
+})();
