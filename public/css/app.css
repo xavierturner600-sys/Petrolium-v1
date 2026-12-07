@@ -495,3 +495,223 @@ tfoot td{background:rgba(55,151,91,.82);color:#fff}
   body.sidebar-collapsed .tab .ico{width:21px;height:21px}
 }
 @media(max-width:900px){.side-toggle{display:none}}
+
+
+/* =========================================================
+   THEME-AWARE GLASSMORPHISM
+   Light = white frosted glass / dark ink
+   Dark  = charcoal frosted glass / light ink
+   ========================================================= */
+
+/* BLACK / DARK GLASS */
+:root[data-theme="dark"]{
+  --ink:#f5f8fa; --ink2:#dce6eb; --mute:#b0c0c8;
+  --line:rgba(255,255,255,.16);
+  --plate:rgba(13,22,29,.62); --plate-edge:rgba(255,255,255,.22);
+  --card:rgba(13,22,29,.62); --card-s:rgba(255,255,255,.08);
+  --hover:rgba(255,255,255,.12); --input:rgba(4,11,17,.68);
+  --row:rgba(255,255,255,.055); --row-hover:rgba(255,255,255,.13);
+  --hi:rgba(255,255,255,.18); --lo:rgba(0,0,0,.3);
+  --key:rgba(255,255,255,.10); --key-ink:#f5f8fa;
+  --modal:rgba(13,22,29,.96); --glass:rgba(255,255,255,.10);
+  --tk-mute:#c6d3d9;
+  color:#f5f8fa; color-scheme:dark;
+  font-family:"Outfit","Inter",system-ui,sans-serif;
+}
+:root[data-theme="dark"] body:not(.login-page)::before{
+  background:linear-gradient(135deg,rgba(3,9,14,.76),rgba(3,9,14,.55) 52%,rgba(3,9,14,.80)),url("/img/login-bg.jpg") center/cover no-repeat;
+}
+:root[data-theme="dark"] .top,
+:root[data-theme="dark"] .side,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .auth__card,
+:root[data-theme="dark"] .modal{
+  background:rgba(13,22,29,.66)!important;
+  border-color:rgba(255,255,255,.22)!important;
+  color:#f5f8fa;
+}
+:root[data-theme="dark"] .tabs,
+:root[data-theme="dark"] .seg-choice,
+:root[data-theme="dark"] .seg__bar,
+:root[data-theme="dark"] .bars,
+:root[data-theme="dark"] .pchart,
+:root[data-theme="dark"] .dipline,
+:root[data-theme="dark"] .dropzone,
+:root[data-theme="dark"] .hb__track{
+  background:rgba(3,10,15,.55)!important;
+  border-color:rgba(255,255,255,.13);
+}
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field select,
+:root[data-theme="dark"] td input,
+:root[data-theme="dark"] td select,
+:root[data-theme="dark"] .search,
+:root[data-theme="dark"] .reno-tools .search,
+:root[data-theme="dark"] .range input[type=date]{
+  background:rgba(3,10,15,.72);color:#f5f8fa;border-color:rgba(255,255,255,.22);
+}
+:root[data-theme="dark"] td{background:rgba(255,255,255,.055);color:#edf4f7;border-color:rgba(255,255,255,.10)}
+:root[data-theme="dark"] th{color:#d2e0e6}
+:root[data-theme="dark"] .role-tag{background:rgba(255,255,255,.09);color:#e6eef1}
+:root[data-theme="dark"] .side-toggle,
+:root[data-theme="dark"] .chip-btn,
+:root[data-theme="dark"] .pill-btn,
+:root[data-theme="dark"] .round-btn{background:rgba(255,255,255,.10);color:#f5f8fa;border-color:rgba(255,255,255,.22)}
+:root[data-theme="dark"] .auth__card h1,
+:root[data-theme="dark"] .auth__card p,
+:root[data-theme="dark"] .auth__card .field,
+:root[data-theme="dark"] .hello__title,
+:root[data-theme="dark"] .view__title,
+:root[data-theme="dark"] .card__title,
+:root[data-theme="dark"] .brand,
+:root[data-theme="dark"] .big,
+:root[data-theme="dark"] .stat__num,
+:root[data-theme="dark"] .tab,
+:root[data-theme="dark"] .side__label{color:#f5f8fa}
+:root[data-theme="dark"] .auth__card p,
+:root[data-theme="dark"] .field__hint{color:#bdcbd2}
+
+/* WHITE / LIGHT GLASS */
+:root[data-theme="light"]{
+  --ink:#18242b; --ink2:#2c3c45; --mute:#536771;
+  --line:rgba(24,43,54,.15);
+  --bg-solid:#eaf0f2;
+  --plate:rgba(247,251,252,.70); --plate-edge:rgba(255,255,255,.78);
+  --card:rgba(248,252,253,.72); --card-s:rgba(255,255,255,.56);
+  --hover:rgba(255,255,255,.68); --input:rgba(255,255,255,.74);
+  --row:rgba(255,255,255,.42); --row-hover:rgba(255,255,255,.78);
+  --hi:rgba(255,255,255,.92); --lo:rgba(22,43,54,.10);
+  --key:rgba(255,255,255,.62); --key-ink:#20323b;
+  --modal:rgba(247,251,252,.96); --glass:rgba(255,255,255,.56);
+  --tk-mute:#536771;
+  color:#18242b; color-scheme:light;
+  font-family:"Inter",system-ui,"Segoe UI",sans-serif;
+}
+:root[data-theme="light"] body:not(.login-page)::before{
+  background:linear-gradient(135deg,rgba(235,244,247,.58),rgba(242,248,249,.36) 52%,rgba(224,237,241,.58)),url("/img/login-bg.jpg") center/cover no-repeat;
+}
+:root[data-theme="light"] .top,
+:root[data-theme="light"] .side,
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .auth__card,
+:root[data-theme="light"] .modal{
+  background:rgba(247,251,252,.70)!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  color:#18242b;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 38px rgba(25,48,59,.16)!important;
+}
+:root[data-theme="light"] .tabs,
+:root[data-theme="light"] .seg-choice,
+:root[data-theme="light"] .seg__bar,
+:root[data-theme="light"] .bars,
+:root[data-theme="light"] .pchart,
+:root[data-theme="light"] .dipline,
+:root[data-theme="light"] .dropzone,
+:root[data-theme="light"] .hb__track{
+  background:rgba(228,238,241,.62)!important;
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 6px rgba(33,58,69,.10),0 1px 0 rgba(255,255,255,.8)!important;
+}
+:root[data-theme="light"] .field input,
+:root[data-theme="light"] .field select,
+:root[data-theme="light"] td input,
+:root[data-theme="light"] td select,
+:root[data-theme="light"] .search,
+:root[data-theme="light"] .reno-tools .search,
+:root[data-theme="light"] .range input[type=date]{
+  background:rgba(255,255,255,.78);color:#18242b;
+  border:1px solid rgba(54,83,96,.20);
+  box-shadow:inset 0 1px 4px rgba(35,60,70,.06);
+}
+:root[data-theme="light"] .field input::placeholder,
+:root[data-theme="light"] .search::placeholder{color:#71838b}
+:root[data-theme="light"] td{background:rgba(255,255,255,.44);color:#20323b;border-color:rgba(48,73,84,.12)}
+:root[data-theme="light"] th{color:#405761;text-shadow:none}
+:root[data-theme="light"] tbody tr:hover td{background:rgba(255,255,255,.82)}
+:root[data-theme="light"] tfoot td{background:rgba(49,143,84,.90);color:#fff}
+:root[data-theme="light"] .role-tag{background:rgba(255,255,255,.58);color:#405761;border:1px solid rgba(54,83,96,.14)}
+:root[data-theme="light"] .side-toggle,
+:root[data-theme="light"] .chip-btn,
+:root[data-theme="light"] .pill-btn,
+:root[data-theme="light"] .round-btn{
+  background:rgba(255,255,255,.62);color:#20323b;
+  border:1px solid rgba(54,83,96,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 5px 16px rgba(25,48,59,.10);
+}
+:root[data-theme="light"] .dark-btn{
+  background:linear-gradient(135deg,#65c984,#2d9658);color:#fff;border-color:rgba(24,112,61,.28);
+}
+:root[data-theme="light"] .hello__title,
+:root[data-theme="light"] .view__title,
+:root[data-theme="light"] .card__title,
+:root[data-theme="light"] .brand,
+:root[data-theme="light"] .big,
+:root[data-theme="light"] .stat__num,
+:root[data-theme="light"] .auth__card h1,
+:root[data-theme="light"] .auth__card p,
+:root[data-theme="light"] .auth__card .field,
+:root[data-theme="light"] .tab,
+:root[data-theme="light"] .side__label,
+:root[data-theme="light"] .field,
+:root[data-theme="light"] .acc__head,
+:root[data-theme="light"] .dipline{color:#182b34;text-shadow:none!important}
+:root[data-theme="light"] .auth__card p,
+:root[data-theme="light"] .field__hint,
+:root[data-theme="light"] .side__foot{color:#526771}
+:root[data-theme="light"] .tab:not(.is-active){color:#405761}
+:root[data-theme="light"] .tab.is-active{color:#fff}
+:root[data-theme="light"] .tabs__pill{background:linear-gradient(135deg,#58bd78,#2d9658)}
+:root[data-theme="light"] .tag{background:rgba(255,255,255,.65);color:#304750;border:1px solid rgba(49,75,87,.14)}
+:root[data-theme="light"] .tag.ok{background:rgba(80,180,108,.18);color:#176333}
+:root[data-theme="light"] .tag.warn{background:rgba(230,170,70,.22);color:#76500b}
+:root[data-theme="light"] .tag.bad{background:rgba(220,90,80,.16);color:#922d27}
+:root[data-theme="light"] .tag.web{background:rgba(230,210,140,.32);color:#6b5310}
+:root[data-theme="light"] .linkbtn{color:#1d343e}
+:root[data-theme="light"] .seg-choice button{color:#405761}
+:root[data-theme="light"] .seg-choice button.on{background:rgba(75,174,111,.90);color:#fff;border-color:rgba(34,126,69,.24)}
+:root[data-theme="light"] .modal::backdrop{background:rgba(18,37,47,.34);backdrop-filter:blur(8px)}
+:root[data-theme="light"] .toast{background:rgba(247,251,252,.94);color:#20323b;border-color:rgba(54,83,96,.18)}
+:root[data-theme="light"] .banner{box-shadow:0 8px 22px rgba(25,48,59,.10)}
+:root[data-theme="light"] .banner.warn{background:rgba(255,239,195,.92);color:#684c10}
+:root[data-theme="light"] .auth__card{background:rgba(247,251,252,.78)!important}
+:root[data-theme="light"] .auth__card .brand{color:#182b34}
+:root[data-theme="light"] .side-toggle:hover,
+:root[data-theme="light"] .chip-btn:hover,
+:root[data-theme="light"] .pill-btn:hover,
+:root[data-theme="light"] .round-btn:hover{background:rgba(255,255,255,.88)}
+:root[data-theme="light"] .modal{color:#18242b}
+:root[data-theme="light"] .dipline b,
+:root[data-theme="light"] .tank__foot b{color:#182b34}
+
+/* Theme-specific typography and contrast */
+:root[data-theme="light"] body{font-family:"Inter",system-ui,sans-serif;color:#18242b}
+:root[data-theme="light"] h1,
+:root[data-theme="light"] h2,
+:root[data-theme="light"] h3,
+:root[data-theme="light"] .hello__title,
+:root[data-theme="light"] .view__title,
+:root[data-theme="light"] .card__title{font-family:"Outfit","Inter",sans-serif;font-weight:500;letter-spacing:-.02em}
+:root[data-theme="dark"] body{font-family:"Outfit","Inter",system-ui,sans-serif;color:#f5f8fa}
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] .hello__title,
+:root[data-theme="dark"] .view__title,
+:root[data-theme="dark"] .card__title{font-family:"Outfit","Inter",sans-serif;font-weight:400;letter-spacing:-.015em}
+:root[data-theme="light"] .brand,
+:root[data-theme="dark"] .brand{font-family:"Outfit",sans-serif;font-weight:600;letter-spacing:-.02em}
+:root[data-theme="light"] .form__err{color:#a52d25}
+:root[data-theme="dark"] .form__err{color:#ffaaa2}
+
+@media(prefers-reduced-transparency:reduce){
+  :root[data-theme="light"] .top,
+  :root[data-theme="light"] .side,
+  :root[data-theme="light"] .card,
+  :root[data-theme="light"] .auth__card,
+  :root[data-theme="light"] .modal{background:rgba(247,251,252,.97)!important}
+  :root[data-theme="dark"] .top,
+  :root[data-theme="dark"] .side,
+  :root[data-theme="dark"] .card,
+  :root[data-theme="dark"] .auth__card,
+  :root[data-theme="dark"] .modal{background:rgba(13,22,29,.97)!important}
+}
