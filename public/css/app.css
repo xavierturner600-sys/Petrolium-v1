@@ -741,3 +741,30 @@ body:not(.login-page)::before{
   background-color:#10151b!important;
   background-image:none!important;
 }
+
+
+/* Keep the business title/header visible while the dashboard content scrolls */
+body:not(.login-page) .top{
+  position:sticky!important;
+  top:0!important;
+  z-index:100!important;
+  align-self:start;
+  margin-top:0!important;
+  border-top-left-radius:0!important;
+  border-top-right-radius:0!important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  backdrop-filter:blur(20px) saturate(150%);
+}
+body:not(.login-page) .stage{min-width:0}
+body:not(.login-page) .top{isolation:isolate}
+@media(max-width:900px){
+  body:not(.login-page) .top{top:0!important}
+}
+
+/* Reliable login logo sizing */
+.login-page .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.login-page .brand__logo{
+  display:block!important;width:58px!important;height:58px!important;
+  min-width:58px;object-fit:contain!important;flex:0 0 58px!important;
+  border-radius:50%;background:#fff;padding:3px;
+}
