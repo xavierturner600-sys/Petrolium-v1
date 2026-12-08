@@ -47,7 +47,7 @@
   function build(jsPDF, snap, imgs, subtitle) {
     subtitle = subtitle || 'Petrol Pump Fuel Account (Petrol & Diesel)';
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
-    doc.setProperties({ title: `Bill - ${snap.client_name}`, author: 'Bismillah Mustafa Petroleum Service' });
+    doc.setProperties({ title: `Bill - ${snap.client_name}`, author: 'Bismillah Mustafa Petroleum' });
     const periodStr = `${dShort(snap.period_start)} \u2013 ${dShort(snap.period_end)} ${snap.period_end.slice(0, 4)}`;
 
     decorate(doc, imgs);   // page 1: watermark + footer first, so they sit behind everything
@@ -55,7 +55,7 @@
     // ----- header: single Horizon logo + title + date -----
     if (imgs.horizon) doc.addImage(imgs.horizon, fmtOf(imgs.horizon), 12, 12, 24, 22);
     doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text(['BISMILLAH MUSTAFA PETROLEUM', 'SERVICE'], 42, 20.5, { lineHeightFactor: 1.2 });
+    doc.text(['BISMILLAH MUSTAFA PETROLEUM', '''], 42, 20.5, { lineHeightFactor: 1.2 });
     doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Date:', 198, 19.5, { align: 'right' });
     doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(dBill(snap.bill_date), 198, 24.5, { align: 'right' });
     doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.line(12, 34, 198, 34);
@@ -116,7 +116,7 @@
     doc.text('[ Official Stamp / Seal ]', 39.5, y + 30, { align: 'center' });
     doc.setFont('helvetica', 'bold'); doc.setTextColor(...NAVY);
     doc.text('Authorized Signatory / Proprietor', 165.5, y + 30, { align: 'center' });
-    doc.setFont('helvetica', 'normal'); doc.text('Bismillah Mustafa Petroleum Service', 165.5, y + 33.8, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.text('Bismillah Mustafa Petroleum', 165.5, y + 33.8, { align: 'center' });
     return doc;
   }
 
