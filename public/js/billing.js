@@ -111,7 +111,7 @@
     return (imgCache = out);
   }
   async function makePdf(snap) {
-    await loadScript("/vendor/jspdf.umd.min.js"); await loadScript("/vendor/jspdf.plugin.autotable.min.js"); await loadScript("/js/bill-pdf.js?v=horizon-single-bottom-signature-20261208");
+    await loadScript("/vendor/jspdf.umd.min.js"); await loadScript("/vendor/jspdf.plugin.autotable.min.js"); await loadScript("/js/bill-pdf.js?v=horizon-single-bottom-signature-brand-20261208");
     return window.MPBill.build(window.jspdf.jsPDF, snap, await loadImgs()).output("blob");
   }
   const pdfName = s => s.client_name.replace(/[^A-Za-z0-9 _-]/g, "_").trim().replace(/ +/g, "_") + "_Bill_" + s.period_start + "_to_" + s.period_end + ".pdf";
