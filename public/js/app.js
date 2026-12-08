@@ -482,6 +482,24 @@ function wireForm() {
   });
 }
 
+/* ============ five-minute inactivity timeout ============ */
+const IDLE_LIMIT = 5 * 60 * 1000;
+let lastUserActivity = Date.now(), idleTimer = null, idleSigningOut = false;
+function resetIdleTimer() {
+  if (idleSigningOut) return;
+  lastUserActivity = Date.now();
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    idleSigningOut = true;
+    try { await fetch("/api/logout", { method: "POST", headers: { "X-Requested-With": "fetch" } }); } catch {}
+    location.replace("/login?reason=idle");
+  }, IDLE_LIMIT);
+}
+["pointerdown","keydown","touchstart","scroll","input","change","click"].forEach(type =>
+  document.addEventListener(type, resetIdleTimer, { passive: true, capture: true })
+);
+resetIdleTimer();
+
 /* ============ events ============ */
 document.addEventListener("click", async e => {
   const t = e.target.closest("button,a"); if (!t) return;
@@ -554,7 +572,7 @@ if (!COARSE && !RM) document.addEventListener("pointermove", e => {
     gsap.to(el, { x: on ? Math.max(-5, Math.min(5, best.dx * .16)) : 0, y: on ? Math.max(-5, Math.min(5, best.dy * .2)) : 0, duration: on ? .25 : .5, ease: "power2.out", overwrite: "auto" }); });
 });
 setInterval(async () => {
-  if (document.hidden || !S.data) return;
+  if (document.hidden || !S.data || Date.now() - lastUserActivity >= IDLE_LIMIT) return;
   try {
     const v = await api("/api/version");
     if (v.v !== S.ver) { await load(); const typing = document.activeElement && document.activeElement.closest("form,#renoTools"); if (!typing && !BILLING.has(S.view)) render(null); }
