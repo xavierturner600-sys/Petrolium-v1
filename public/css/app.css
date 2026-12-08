@@ -715,3 +715,29 @@ tfoot td{background:rgba(55,151,91,.82);color:#fff}
   :root[data-theme="dark"] .auth__card,
   :root[data-theme="dark"] .modal{background:rgba(13,22,29,.97)!important}
 }
+
+
+/* =========================================================
+   DASHBOARD BACKGROUND CLEANUP
+   Petrol-station photo is login-only. Dashboard uses a clean
+   pure-white canvas in Light mode and a solid dark canvas in Dark.
+   ========================================================= */
+html:has(body:not(.login-page)),
+body:not(.login-page){
+  background:#fff!important;
+}
+body:not(.login-page)::before{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+}
+:root[data-theme="light"] html:has(body:not(.login-page)),
+:root[data-theme="light"] body:not(.login-page){
+  background-color:#fff!important;
+  background-image:none!important;
+}
+:root[data-theme="dark"] html:has(body:not(.login-page)),
+:root[data-theme="dark"] body:not(.login-page){
+  background-color:#10151b!important;
+  background-image:none!important;
+}
