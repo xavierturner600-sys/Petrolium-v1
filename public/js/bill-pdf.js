@@ -53,12 +53,12 @@
     decorate(doc, imgs);   // page 1: watermark + footer first, so they sit behind everything
 
     // ----- header: single Horizon logo + title + date -----
-    if (imgs.horizon) doc.addImage(imgs.horizon, fmtOf(imgs.horizon), 12, 12, 24, 22);
+    if (imgs.horizon) doc.addImage(imgs.horizon, 'PNG', 12, 10.5, 24, 24);
     doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text('BISMILLAH MUSTAFA PETROLEUM', 42, 20.5);
-    doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Date:', 198, 19.5, { align: 'right' });
-    doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(dBill(snap.bill_date), 198, 24.5, { align: 'right' });
-    doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.line(12, 34, 198, 34);
+    doc.text('BISMILLAH MUSTAFA PETROLEUM', 42, 24.5);
+    doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Date:', 198, 20.5, { align: 'right' });
+    doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(dBill(snap.bill_date), 198, 25.5, { align: 'right' });
+    doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.line(12, 39, 198, 39);
 
     // ----- statement block -----
     doc.setFontSize(12); doc.setTextColor(...NAVY); doc.text('CLIENT STATEMENT OF ACCOUNT', 12, 43);
