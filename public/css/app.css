@@ -768,3 +768,28 @@ body:not(.login-page) .top{isolation:isolate}
   min-width:58px;object-fit:contain!important;flex:0 0 58px!important;
   border-radius:50%;background:#fff;padding:3px;
 }
+
+/* Smooth theme changes: higher specificity keeps these transitions active
+   even on controls that define their own hover/press transitions. */
+:root.theme-anim,
+:root.theme-anim *,
+:root.theme-anim *::before,
+:root.theme-anim *::after{
+  transition:
+    background-color .65s ease,
+    color .65s ease,
+    border-color .65s ease,
+    box-shadow .65s ease,
+    text-shadow .65s ease,
+    fill .65s ease,
+    stroke .65s ease,
+    stop-color .65s ease,
+    outline-color .65s ease,
+    caret-color .65s ease !important;
+}
+@media(prefers-reduced-motion:reduce){
+  :root.theme-anim,
+  :root.theme-anim *,
+  :root.theme-anim *::before,
+  :root.theme-anim *::after{transition:none!important}
+}
