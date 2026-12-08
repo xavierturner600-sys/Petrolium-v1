@@ -1,5 +1,5 @@
 // Builds the official bill PDF - same layout as the original Streamlit/ReportLab bill:
-// logos + title, statement block, navy outstanding-balance banner, ledger table, stamp & signature,
+// single Horizon logo + title, statement block, navy outstanding-balance banner, ledger table, bottom-aligned stamp & signature,
 // faint centred watermark and navy footer bar on every page. Horizon logo added next to the Mustafa logo.
 (function (root) {
   const NAVY = [31, 59, 87], LIGHT = [234, 241, 251], SOFT = [243, 248, 253], PREV = [17, 85, 204], BORDER = [203, 213, 225],
@@ -52,11 +52,10 @@
 
     decorate(doc, imgs);   // page 1: watermark + footer first, so they sit behind everything
 
-    // ----- header: Mustafa logo + Horizon logo + title + date -----
-    if (imgs.logo) doc.addImage(imgs.logo, fmtOf(imgs.logo), 12, 12, 22, 20);
-    if (imgs.horizon) doc.addImage(imgs.horizon, fmtOf(imgs.horizon), 37, 12, 20, 20);
+    // ----- header: single Horizon logo + title + date -----
+    if (imgs.horizon) doc.addImage(imgs.horizon, fmtOf(imgs.horizon), 12, 12, 24, 22);
     doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text(['BISMILLAH MUSTAFA PETROLEUM', 'SERVICE'], 62, 20.5, { lineHeightFactor: 1.2 });
+    doc.text(['BISMILLAH MUSTAFA PETROLEUM', 'SERVICE'], 42, 20.5, { lineHeightFactor: 1.2 });
     doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Date:', 198, 19.5, { align: 'right' });
     doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(dBill(snap.bill_date), 198, 24.5, { align: 'right' });
     doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.line(12, 34, 198, 34);
@@ -97,7 +96,7 @@
 
     let endY = 88;
     runAuto(doc, {
-      startY: 88, margin: { left: 12, right: 12, top: 12, bottom: 30 }, tableWidth: 186, theme: 'grid',
+      startY: 88, margin: { left: 12, right: 12, top: 12, bottom: 76 }, tableWidth: 186, theme: 'grid',
       head: [['Date', 'Description / Fuel Type', 'Fuel Amount (Rs)', 'Payment Received (Rs)', 'Cumulative Balance (Rs)']],
       body,
       styles: { font: 'helvetica', fontSize: 8.5, textColor: DARK, lineColor: BORDER, lineWidth: 0.1, valign: 'middle', cellPadding: { top: 1.6, bottom: 1.6, left: 1.8, right: 1.8 }, fillColor: false },
@@ -109,9 +108,8 @@
     });
     if (doc.lastAutoTable && doc.lastAutoTable.finalY) endY = doc.lastAutoTable.finalY;
 
-    // ----- stamp & signature -----
-    let y = endY + 10;
-    if (y + 38 > H - 30) { doc.addPage(); decorate(doc, imgs); y = 14; }
+    // ----- stamp & signature: fixed position at the bottom of the final page -----
+    const y = H - 67;
     if (imgs.stamp) doc.addImage(imgs.stamp, 'PNG', 23.5, y, 32, 26);
     if (imgs.signature) doc.addImage(imgs.signature, 'PNG', 148.5, y, 34, 26);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
