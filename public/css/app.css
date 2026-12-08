@@ -842,3 +842,55 @@ body:not(.login-page) .top{isolation:isolate}
 .access-switch input:focus-visible+i{outline:2px solid var(--green-d);outline-offset:3px}
 @media(max-width:900px){.access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.access-grid{grid-template-columns:1fr}}
+
+
+/* ---------- responsive mobile layout ---------- */
+@media (max-width:900px){
+  body:not(.login-page) .stage{padding:12px 14px 36px}
+  body:not(.login-page) .top{gap:10px;padding:10px 12px;margin-bottom:14px}
+  body:not(.login-page) .shell{gap:12px}
+  body:not(.login-page) .side{padding:8px;max-width:100%;overflow:hidden}
+  body:not(.login-page) .tabs{gap:5px;padding:5px;scrollbar-width:thin;overscroll-behavior-x:contain}
+  body:not(.login-page) .tab{min-height:42px;padding:9px 12px;font-size:13px}
+  body:not(.login-page) .content{width:100%;min-width:0}
+}
+@media (max-width:640px){
+  body:not(.login-page) .stage{padding:8px 9px 28px}
+  body:not(.login-page) .top{position:sticky!important;top:0!important;z-index:100;display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:0 0 15px 15px;margin:0 -9px 12px}
+  body:not(.login-page) .brand{font-size:16px;gap:7px;min-width:0;flex:1}
+  body:not(.login-page) .brand__logo{width:36px;height:36px;min-width:36px;flex:0 0 36px}
+  body:not(.login-page) .tools{gap:5px;flex:none}
+  body:not(.login-page) .round-btn{width:36px;height:36px}
+  body:not(.login-page) .chip-btn{padding:8px 9px}
+  body:not(.login-page) .chip-btn span.lbl{display:none}
+  body:not(.login-page) .role-tag{display:none}
+  body:not(.login-page) .side{padding:6px;border-radius:12px}
+  body:not(.login-page) .tabs{display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:5px}
+  body:not(.login-page) .tab{flex:0 0 auto;min-height:42px;padding:9px 11px;scroll-snap-align:start;font-size:12.5px}
+  body:not(.login-page) .tab .ico{width:17px;height:17px}
+  body:not(.login-page) .tabs__pill{display:none}
+  body:not(.login-page) .view__title,body:not(.login-page) .hello__title{font-size:clamp(32px,9vw,46px);line-height:1.08;margin-bottom:14px}
+  body:not(.login-page) .hello__row{gap:14px;margin-bottom:18px}
+  body:not(.login-page) .stats{gap:12px 18px}
+  body:not(.login-page) .stat__num{font-size:clamp(29px,8vw,40px)}
+  body:not(.login-page) .card{padding:14px!important;border-radius:14px}
+  body:not(.login-page) .grid{grid-template-columns:minmax(0,1fr)!important}
+  body:not(.login-page) .form{grid-template-columns:minmax(0,1fr)!important;gap:11px}
+  body:not(.login-page) .form__foot{align-items:stretch}
+  body:not(.login-page) .form__foot button,body:not(.login-page) .form__foot a{flex:1 1 auto;justify-content:center}
+  body:not(.login-page) input,body:not(.login-page) select,body:not(.login-page) textarea{max-width:100%;min-width:0;font-size:16px}
+  body:not(.login-page) .scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  body:not(.login-page) table{min-width:620px}
+  body:not(.login-page) .hb{grid-template-columns:minmax(0,1fr) minmax(70px,1.2fr);gap:5px 9px}
+  body:not(.login-page) .hb__val{grid-column:2}
+  body:not(.login-page) .reno-tools{gap:8px}
+  body:not(.login-page) .reno-tools .search{min-width:0;width:100%;max-width:none}
+  body:not(.login-page) .modal{max-width:calc(100vw - 18px);width:calc(100vw - 18px);max-height:calc(100dvh - 20px);margin:auto}
+  body:not(.login-page) .modal__body{padding:16px}
+}
+@media (max-width:380px){
+  body:not(.login-page) .brand{font-size:14px}
+  body:not(.login-page) .tools{gap:3px}
+  body:not(.login-page) .round-btn{width:33px;height:33px}
+  body:not(.login-page) .tab{padding:8px 9px;font-size:12px}
+}
