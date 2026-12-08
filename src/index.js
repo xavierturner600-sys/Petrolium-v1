@@ -201,8 +201,20 @@ async function apiRoute(req, env, url) {
       adminOnly();
       const publicUser = 'id, username, display_name AS displayName, role, active, must_change, created_at';
       if (parts.length === 1 && read) {
-        const rows = (await DB.prepare(`SELECT ${publicUser}, view_permissions FROM users ORDER BY id`).all()).results;
-        return json({ users: rows.map(u => { let permissions = {}; try { permissions = JSON.parse(u.view_permissions || '{}'); } catch {} const { view_permissions, ...user } = u; return { ...user, permissions }; }) });
+        let rows;
+        try {
+          rows = (await DB.prepare(`SELECT ${publicUser}, view_permissions FROM users ORDER BY id`).all()).results;
+        } catch (e) {
+          // The user list must remain available on installations awaiting migration 0002.
+          if (!String(e).toLowerCase().includes('view_permissions') && !String(e).toLowerCase().includes('no such column')) throw e;
+          rows = (await DB.prepare(`SELECT ${publicUser} FROM users ORDER BY id`).all()).results;
+        }
+        return json({ users: rows.map(u => {
+          let permissions = {};
+          try { permissions = JSON.parse(u.view_permissions || '{}'); } catch {}
+          const { view_permissions, ...user } = u;
+          return { ...user, permissions };
+        }) });
       }
       if (parts.length === 1 && method === 'POST') {
         const b = await body(), username = checkUsername(b.username);
