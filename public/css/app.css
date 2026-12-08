@@ -793,3 +793,36 @@ body:not(.login-page) .top{isolation:isolate}
   :root.theme-anim *::before,
   :root.theme-anim *::after{transition:none!important}
 }
+
+/* Smoky reveal that expands from the theme control when Light/Dark changes */
+.theme-smoke-reveal{
+  position:fixed;
+  z-index:2147483000;
+  pointer-events:none;
+  left:var(--smoke-x,50vw);
+  top:var(--smoke-y,50vh);
+  width:100vmax;
+  height:100vmax;
+  border-radius:50%;
+  transform:translate(-50%,-50%) scale(.035);
+  transform-origin:center;
+  opacity:0;
+  background:
+    radial-gradient(ellipse at 34% 38%,rgba(255,255,255,.72) 0 7%,transparent 28%),
+    radial-gradient(ellipse at 62% 34%,rgba(185,195,197,.58) 0 9%,transparent 32%),
+    radial-gradient(ellipse at 52% 62%,rgba(30,38,43,.42) 0 12%,transparent 37%),
+    radial-gradient(ellipse at 72% 68%,rgba(245,247,246,.62) 0 8%,transparent 31%),
+    radial-gradient(ellipse at 28% 72%,rgba(120,132,137,.48) 0 10%,transparent 34%);
+  filter:blur(15px) contrast(1.12);
+  mix-blend-mode:normal;
+  animation:themeSmokeReveal 1.05s cubic-bezier(.18,.68,.25,1) both;
+}
+@keyframes themeSmokeReveal{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.035);filter:blur(24px) contrast(1)}
+  16%{opacity:.78}
+  58%{opacity:.58;filter:blur(19px) contrast(1.14)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(3.8);filter:blur(34px) contrast(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .theme-smoke-reveal{display:none!important;animation:none!important}
+}
