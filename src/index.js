@@ -123,7 +123,7 @@ async function apiRoute(req, env, url) {
       viewer: ['overview','sales','purchases','profit','renovation','dips','credit','clients','history','account'],
       dip: ['dips','entry','account']
     };
-    const canView = (view) => admin || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
+    const canView = (view) => view === 'account' || admin || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
     const requireView = (view) => { if (!canView(view)) bad('This section is disabled for your account', 403); };
 
     if (path === 'me') return json({ user: sess.username, role, displayName: sess.displayName, must_change: sess.must_change, permissions: sess.permissions || {} });
