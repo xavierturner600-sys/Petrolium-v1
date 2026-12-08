@@ -90,7 +90,7 @@ export async function getSession(req, env, url) {
   if (!token || token.length < 20 || token.length > 100) return null;
   const th = await sha256hex(token);
   const row = await env.DB.prepare(
-    `SELECT s.created_at, s.last_seen, u.id, u.username, u.display_name, u.role, u.must_change
+    `SELECT s.created_at, s.last_seen, u.id, u.username, u.display_name, u.role, u.must_change, u.view_permissions
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND u.active = 1`).bind(th).first();
   if (!row) return null;
   const t = now();
@@ -99,7 +99,7 @@ export async function getSession(req, env, url) {
     return null;
   }
   if (t - row.last_seen > 300) await env.DB.prepare('UPDATE sessions SET last_seen = ?2 WHERE token_hash = ?1').bind(th, t).run();
-  return { id: row.id, username: row.username, displayName: row.display_name || row.username, role: row.role, must_change: !!row.must_change, th };
+  return { id: row.id, username: row.username, displayName: row.display_name || row.username, role: row.role, must_change: !!row.must_change, permissions: (() => { try { return JSON.parse(row.view_permissions || '{}'); } catch { return {}; } })(), th };
 }
 export async function audit(env, user, action, detail = '') {
   await env.DB.prepare('INSERT INTO audit_log (username, action, detail) VALUES (?1, ?2, ?3)').bind(user, action, String(detail).slice(0, 500)).run();
