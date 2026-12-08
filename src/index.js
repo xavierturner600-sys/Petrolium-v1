@@ -111,7 +111,7 @@ async function apiRoute(req, env, url) {
         DB.prepare('DELETE FROM sessions WHERE last_seen < ?1 OR created_at < ?2').bind(t - SESSION_IDLE, t - SESSION_MAX),
       ]);
       await audit(env, u.username, 'login', ip);
-      return json({ ok: true, must_change: !!u.must_change }, 200, { 'set-cookie': sessionCookie(url, token, SESSION_IDLE) });
+      return json({ ok: true, must_change: !!u.must_change }, 200, { 'set-cookie': sessionCookie(url, token, SESSION_MAX) });
     }
 
     // ================= needs a session =================
