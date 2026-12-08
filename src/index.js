@@ -158,7 +158,7 @@ async function apiRoute(req, env, url) {
       : parts[0] === 'bills' ? (method === 'POST' ? 'bill' : 'history')
       : path === 'entries' || parts[0] === 'entries' ? 'entry' : null;
     if (!admin && viewForPath) requireView(viewForPath);
-    if (!admin && path === 'data' && !['overview','sales','purchases','profit','dips'].some(canView)) bad('Dashboard access is disabled for your account', 403);
+    // /api/data is the shared read source for dashboard widgets; individual section routes are gated below.
 
 
     // ================= dashboard =================
