@@ -1,6 +1,6 @@
 // Shared helpers: errors, validation, passwords (PBKDF2 + secret pepper), D1 sessions, audit log, security headers.
 export const enc = new TextEncoder();
-export const SESSION_IDLE = 12 * 3600;        // logged out after 12 h without activity
+export const SESSION_IDLE = 5 * 60;          // logged out after 5 minutes without activity
 export const SESSION_MAX = 7 * 24 * 3600;     // and never longer than 7 days in total
 export const LOCK_WINDOW = 15 * 60;           // failed-login window
 export const MAX_USER_FAILS = 5, MAX_IP_FAILS = 20;
@@ -108,7 +108,7 @@ export async function getSession(req, env, url) {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(th).run();
     return null;
   }
-  if (t - row.last_seen > 300) await env.DB.prepare('UPDATE sessions SET last_seen = ?2 WHERE token_hash = ?1').bind(th, t).run();
+  if (t - row.last_seen > 60) await env.DB.prepare('UPDATE sessions SET last_seen = ?2 WHERE token_hash = ?1').bind(th, t).run();
   return { id: row.id, username: row.username, displayName: row.display_name || row.username, role: row.role, must_change: !!row.must_change, permissions: (() => { try { return JSON.parse(row.view_permissions || '{}'); } catch { return {}; } })(), th };
 }
 export async function audit(env, user, action, detail = '') {
