@@ -22,7 +22,7 @@ const BILLING = new Set(["credit", "clients", "creditentry", "bill", "history", 
 const wires = {};   // view name -> function(host) that attaches events after the page is drawn (filled by billing.js / excel-ui.js)
 const ROLE_NAME = { admin: "Admin", viewer: "Viewer", dip: "Dip entry" };
 const VIEW_LABELS = { overview:"Overview", sales:"Sales", purchases:"Purchases", profit:"Profit", renovation:"Renovation", dips:"Dip stock", entry:"Add entry", credit:"Credit overview", clients:"Clients", creditentry:"Credit entry", bill:"Generate bill", history:"Bill history", regsync:"Daily sale register", clisync:"Credit clients", users:"Users", activity:"Activity log", account:"My account" };
-const visibleViews = () => (ROLE_VIEWS[S.me.role] || []).filter(v => isAdmin() || S.me.permissions?.[v] !== false);
+const visibleViews = () => (ROLE_VIEWS[S.me.role] || []).filter(v => v === "account" || isAdmin() || S.me.permissions?.[v] !== false);
 const isAdmin = () => S.me.role === "admin", canDip = () => S.me.role === "admin" || S.me.role === "dip";
 const canDel = r => r.src === "web" && (S.me.role === "admin" || (S.me.role === "dip" && r.type === "dip"));
 const S = { clientId: null, data: null, me: null, view: "overview", range: { from: "", to: "", q: "all" }, mode: "daily", showAll: false, tab: "sale", ver: "", checked: null, profit: null, basis: "books" };
@@ -238,7 +238,7 @@ function vUsers() {
   const selected = manageable.find(u => u.username === S.accessUser);
   const options = manageable.map(u => '<option value="' + esc(u.username) + '"' + (u.username === S.accessUser ? " selected" : "") + ">" + esc(u.username) + " · " + ROLE_NAME[u.role] + "</option>").join("");
   const switches = selected ? (ROLE_VIEWS[selected.role] || []).map(view => {
-    const on = !selected.permissions || selected.permissions[view] !== false;
+    const on = view === "account" || !selected.permissions || selected.permissions[view] !== false;
     return '<label class="access-switch"><span><b>' + esc(VIEW_LABELS[view] || view) + '</b><small>' + (on ? "Visible in this user's panel" : "Hidden from this user's panel") + '</small></span><input type="checkbox" data-permission="' + view + '"' + (on ? " checked" : "") + '><i aria-hidden="true"></i></label>';
   }).join("") : '<p class="empty">Create a Viewer or Dip entry account to configure access. Admin accounts always retain full access.</p>';
   return '<h1 class="view__title" data-split>Users</h1><div class="bento"><article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Accounts</h2><span class="muted">change a role or password, then press Save</span></header><div class="scroll"><table><thead><tr><th class="l">Username</th><th class="l">Name</th><th class="l">Role</th><th class="l">Status</th><th class="l">Reset password</th><th class="l"></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>" +
