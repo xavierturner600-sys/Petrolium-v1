@@ -106,12 +106,25 @@
   async function loadImgs() {
     if (imgCache) return imgCache;
     const toURL = b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+    const circularLogo = async data => {
+      const img = new Image();
+      img.src = data;
+      if (img.decode) await img.decode();
+      else await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; });
+      const size = Math.min(img.naturalWidth, img.naturalHeight), canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size, size, 0, 0, size, size);
+      return canvas.toDataURL("image/png");
+    };
     const files = { logo: "/img/logo.jpg", horizon: "/img/horizon.png", watermark: "/img/watermark.jpg", stamp: "/img/stamp.png", signature: "/img/signature.png" }, out = {};
     for (const [k, u] of Object.entries(files)) out[k] = await toURL(await (await fetch(u, { credentials: "same-origin" })).blob());
+    out.horizon = await circularLogo(out.horizon);
     return (imgCache = out);
   }
   async function makePdf(snap) {
-    await loadScript("/vendor/jspdf.umd.min.js"); await loadScript("/vendor/jspdf.plugin.autotable.min.js"); await loadScript("/js/bill-pdf.js?v=fix-build-error-20261208");
+    await loadScript("/vendor/jspdf.umd.min.js"); await loadScript("/vendor/jspdf.plugin.autotable.min.js"); await loadScript("/js/bill-pdf.js?v=header-round-logo-20261208");
     return window.MPBill.build(window.jspdf.jsPDF, snap, await loadImgs()).output("blob");
   }
   const pdfName = s => s.client_name.replace(/[^A-Za-z0-9 _-]/g, "_").trim().replace(/ +/g, "_") + "_Bill_" + s.period_start + "_to_" + s.period_end + ".pdf";
