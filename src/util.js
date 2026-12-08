@@ -89,9 +89,19 @@ export async function getSession(req, env, url) {
   const token = readCookie(req, cookieName(url));
   if (!token || token.length < 20 || token.length > 100) return null;
   const th = await sha256hex(token);
-  const row = await env.DB.prepare(
-    `SELECT s.created_at, s.last_seen, u.id, u.username, u.display_name, u.role, u.must_change, u.view_permissions
-     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND u.active = 1`).bind(th).first();
+  // Keep existing installations working if the optional per-user permissions
+  // migration has not yet been applied to the production D1 database.
+  let row;
+  try {
+    row = await env.DB.prepare(
+      `SELECT s.created_at, s.last_seen, u.id, u.username, u.display_name, u.role, u.must_change, u.view_permissions
+       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND u.active = 1`).bind(th).first();
+  } catch (e) {
+    if (!String(e).toLowerCase().includes('view_permissions') && !String(e).toLowerCase().includes('no such column')) throw e;
+    row = await env.DB.prepare(
+      `SELECT s.created_at, s.last_seen, u.id, u.username, u.display_name, u.role, u.must_change
+       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND u.active = 1`).bind(th).first();
+  }
   if (!row) return null;
   const t = now();
   if (t - row.last_seen > SESSION_IDLE || t - row.created_at > SESSION_MAX) {
