@@ -53,7 +53,7 @@
     const { client: c, transactions: tx } = await api("/api/clients/" + id);
     let run = c.opening_balance;
     const led = tx.map(t => ({ ...t, bal: (run = Math.round((run + t.fuel_amount - t.payment) * 100) / 100) })).reverse();
-    const wa = (c.phone || "").replace(/\D/g, ""), msg = "Assalam o Alaikum " + c.name + ", your outstanding balance at Bismillah Mustafa Petroleum Service is Rs. " + nf2(c.balance) + ". Thank you.";
+    const wa = (c.phone || "").replace(/\D/g, ""), msg = "Assalam o Alaikum " + c.name + ", your outstanding balance at Bismillah Mustafa Petroleum is Rs. " + nf2(c.balance) + ". Thank you.";
     return '<div class="toolbar"><button class="chip-btn" data-act="cl-back">← All clients</button></div>' + title(esc(c.name)) +
       '<dl class="stats pstats">' + stat("Current balance", bal(c.balance)) + stat("Total fuel taken", cnt(c.fuel), 1) + stat("Total paid", cnt(c.pay), 1) + stat("Last payment", '<span style="font-size:.6em">' + dd(c.last_pay) + "</span>") + "</dl>" +
       '<div class="toolbar">' + (wa ? '<a class="chip-btn" target="_blank" rel="noopener" href="https://wa.me/' + wa + "?text=" + encodeURIComponent(msg) + '">Send balance on WhatsApp</a>' : "") + (isAdmin() ? '<button class="dark-btn" data-act="cl-bill" data-id="' + c.id + '">Generate bill</button>' : "") +
