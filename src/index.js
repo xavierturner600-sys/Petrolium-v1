@@ -118,7 +118,15 @@ async function apiRoute(req, env, url) {
     const sess = await getSession(req, env, url);
     if (!sess) bad('Not logged in', 401);
     const admin = sess.role === 'admin', role = sess.role;
-    if (path === 'me') return json({ user: sess.username, role, displayName: sess.displayName, must_change: sess.must_change });
+    const ROLE_VIEWS_API = {
+      admin: ['overview','sales','purchases','profit','renovation','dips','entry','credit','clients','creditentry','bill','history','regsync','clisync','users','activity','account'],
+      viewer: ['overview','sales','purchases','profit','renovation','dips','credit','clients','history','account'],
+      dip: ['dips','entry','account']
+    };
+    const canView = (view) => admin || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
+    const requireView = (view) => { if (!canView(view)) bad('This section is disabled for your account', 403); };
+
+    if (path === 'me') return json({ user: sess.username, role, displayName: sess.displayName, must_change: sess.must_change, permissions: sess.permissions || {} });
     if (path === 'logout' && method === 'POST') {
       await DB.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(sess.th).run();
       return json({ ok: true }, 200, { 'set-cookie': sessionCookie(url, '', 0) });
@@ -143,10 +151,23 @@ async function apiRoute(req, env, url) {
     if (role === 'dip' && !dipOk) bad('Your account (dip entry) is not allowed to do that', 403);
     if (!read && !admin && !(role === 'dip' && parts[0] === 'entries')) bad('This account is read-only', 403);
     const adminOnly = () => { if (!admin) bad('Admin only', 403); };
+    const viewForPath = path === 'renovation' ? 'renovation'
+      : path === 'credit/dashboard' ? 'credit'
+      : parts[0] === 'clients' ? 'clients'
+      : parts[0] === 'transactions' ? 'creditentry'
+      : parts[0] === 'bills' ? (method === 'POST' ? 'bill' : 'history')
+      : path === 'entries' || parts[0] === 'entries' ? 'entry' : null;
+    if (!admin && viewForPath) requireView(viewForPath);
+    if (!admin && path === 'data' && !['overview','sales','purchases','profit','dips'].some(canView)) bad('Dashboard access is disabled for your account', 403);
+
 
     // ================= dashboard =================
     if (path === 'version' && read) return json({ v: (await DB.prepare("SELECT v FROM settings WHERE k = 'version'").first()).v });
-    if (path === 'data' && read) return json(await dashboardData(env, sess));
+    if (path === 'data' && read) {
+      const data = await dashboardData(env, sess);
+      if (!canView('profit')) { data.adjustments = []; data.ref = []; }
+      return json(data);
+    }
     if (path === 'renovation' && read) return json(await renovationGet(env));
     if (path === 'entries' && method === 'POST') { const b = await body(); await addEntry(env, sess, b.type, b.data); return json({ ok: true }); }
     if (parts[0] === 'entries' && parts.length === 3 && method === 'DELETE') { await deleteEntry(env, sess, parts[1], intId(parts[2])); return json({ ok: true }); }
@@ -179,7 +200,10 @@ async function apiRoute(req, env, url) {
     if (parts[0] === 'users') {
       adminOnly();
       const publicUser = 'id, username, display_name AS displayName, role, active, must_change, created_at';
-      if (parts.length === 1 && read) return json({ users: (await DB.prepare(`SELECT ${publicUser} FROM users ORDER BY id`).all()).results });
+      if (parts.length === 1 && read) {
+        const rows = (await DB.prepare(`SELECT ${publicUser}, view_permissions FROM users ORDER BY id`).all()).results;
+        return json({ users: rows.map(u => { let permissions = {}; try { permissions = JSON.parse(u.view_permissions || '{}'); } catch {} const { view_permissions, ...user } = u; return { ...user, permissions }; }) });
+      }
       if (parts.length === 1 && method === 'POST') {
         const b = await body(), username = checkUsername(b.username);
         if (!ROLES.includes(b.role)) bad('Choose a role: admin, viewer or dip');
@@ -188,6 +212,24 @@ async function apiRoute(req, env, url) {
         catch (e) { if (String(e).includes('UNIQUE')) bad('Username already exists', 409); throw e; }
         await audit(env, sess.username, 'user_created', `${username} (${b.role})`);
         return json({ ok: true });
+      }
+      if (parts.length === 3 && parts[2] === 'permissions') {
+        const name = decodeURIComponent(parts[1]);
+        const u = await DB.prepare('SELECT id, username, role FROM users WHERE username = ?1').bind(name).first();
+        if (!u) bad('User not found', 404);
+        if (u.role === 'admin') bad('Admin accounts always retain full access');
+        if (method === 'PUT') {
+          const b = await body(), allowed = ROLE_VIEWS_API[u.role] || [], permissions = {};
+          for (const view of allowed) permissions[view] = !(b.permissions && b.permissions[view] === false);
+          await DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(u.id, JSON.stringify(permissions)).run();
+          await audit(env, sess.username, 'user_permissions_updated', u.username + ': ' + Object.entries(permissions).filter(([,v]) => !v).map(([k]) => k).join(', '));
+          return json({ ok: true, permissions });
+        }
+        if (read) {
+          let permissions = {}; const row = await DB.prepare('SELECT view_permissions FROM users WHERE id = ?1').bind(u.id).first();
+          try { permissions = JSON.parse(row.view_permissions || '{}'); } catch {}
+          return json({ permissions });
+        }
       }
       if (parts.length === 2) {
         const name = decodeURIComponent(parts[1]);
