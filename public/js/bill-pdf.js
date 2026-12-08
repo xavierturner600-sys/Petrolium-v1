@@ -55,7 +55,7 @@
     // ----- header: single Horizon logo + title + date -----
     if (imgs.horizon) doc.addImage(imgs.horizon, fmtOf(imgs.horizon), 12, 12, 24, 22);
     doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text(['BISMILLAH MUSTAFA PETROLEUM', '''], 42, 20.5, { lineHeightFactor: 1.2 });
+    doc.text('BISMILLAH MUSTAFA PETROLEUM', 42, 20.5);
     doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Date:', 198, 19.5, { align: 'right' });
     doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(dBill(snap.bill_date), 198, 24.5, { align: 'right' });
     doc.setDrawColor(...NAVY); doc.setLineWidth(0.5); doc.line(12, 34, 198, 34);
