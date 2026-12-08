@@ -221,7 +221,7 @@ async function apiRoute(req, env, url) {
         if (method === 'PUT') {
           const b = await body(), allowed = ROLE_VIEWS_API[u.role] || [], permissions = {};
           for (const view of allowed) permissions[view] = !(b.permissions && b.permissions[view] === false);
-          await DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(u.id, JSON.stringify(permissions)).run();
+          await DB.batch([DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(u.id, JSON.stringify(permissions)), DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(u.id)]);
           await audit(env, sess.username, 'user_permissions_updated', u.username + ': ' + Object.entries(permissions).filter(([,v]) => !v).map(([k]) => k).join(', '));
           return json({ ok: true, permissions });
         }
