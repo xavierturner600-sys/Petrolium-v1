@@ -23,7 +23,7 @@ function dailySheet(r, which) {            // which: "both" | "Petrol" | "Diesel
   const head = ["Date"], keys = [];
   const add = (h, k) => { head.push(h); keys.push(k); };
   if (which === "both") { ["Petrol Litres", "Petrol Sales", "Petrol Cost", "Petrol Gross Profit", "Diesel Litres", "Diesel Sales", "Diesel Cost", "Diesel Gross Profit", "Total Litres", "Total Sales", "Total FIFO Cost", "Total Gross Profit", "Petrol Closing Stock (L)", "Diesel Closing Stock (L)", "Petrol Remaining by Purchase Lot", "Diesel Remaining by Purchase Lot"].forEach((h, i) => add(h, i)); }
-  const rows = [["Mustafa Petroleum Service | " + (which === "both" ? "Daily profit, petrol and diesel" : "Daily " + which.toLowerCase() + " profit") + " | " + period(r)], [basis(r)], []];
+  const rows = [["Bismillah Mustafa Petroleum | " + (which === "both" ? "Daily profit, petrol and diesel" : "Daily " + which.toLowerCase() + " profit") + " | " + period(r)], [basis(r)], []];
   const H = rows.length + 1;                // header row number (1-based)
   if (which === "both") {
     rows.push(head);
@@ -43,7 +43,7 @@ function dailySheet(r, which) {            // which: "both" | "Petrol" | "Diesel
 }
 
 function summarySheet(r) {
-  const T = r.totals, N = r.net, rows = [["PROFIT SUMMARY"], ["Mustafa Petroleum Service | " + period(r)], [basis(r)], [],
+  const T = r.totals, N = r.net, rows = [["PROFIT SUMMARY"], ["Bismillah Mustafa Petroleum | " + period(r)], [basis(r)], [],
     ["1. SALES & GROSS PROFIT BY FUEL"], ["Fuel", "Litres Sold", "Sales (Rs)", "FIFO Cost (Rs)", "Gross Profit (Rs)", "Gross Profit / L"],
     ["Petrol", n(T.pl, INT), n(T.pa), n(T.pc), f(T.pg, "C7-D7"), f(T.pl ? T.pg / T.pl : 0, "IF(B7>0,E7/B7,0)")],
     ["Diesel", n(T.dl, INT), n(T.da), n(T.dc), f(T.dg, "C8-D8"), f(T.dl ? T.dg / T.dl : 0, "IF(B8>0,E8/B8,0)")],
