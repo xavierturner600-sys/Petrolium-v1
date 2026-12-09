@@ -857,3 +857,32 @@ body:not(.login-page) .top{isolation:isolate}
   body:not(.login-page) .round-btn{width:33px;height:33px}
   body:not(.login-page) .tab{padding:8px 9px;font-size:12px}
 }
+
+/* ---------- compact dashboard sizing ---------- */
+/* Reduce the oversized feel without CSS zoom/transform, which can
+   distort sticky headers, dialogs, and responsive layouts. */
+@media (min-width:901px){
+  body:not(.login-page) .stage{max-width:1440px;padding:16px clamp(14px,2vw,28px) 54px}
+  body:not(.login-page){font-size:14px}
+  body:not(.login-page) .top{gap:10px;padding:9px 13px;margin-bottom:18px}
+  body:not(.login-page) .brand{font-size:19px}
+  body:not(.login-page) .tab{padding:10px 12px;font-size:13.5px}
+  body:not(.login-page) .hello__title,
+  body:not(.login-page) .view__title{font-size:clamp(34px,4.8vw,56px);margin-bottom:16px}
+  body:not(.login-page) .hello__row{gap:16px 32px;margin-bottom:20px}
+  body:not(.login-page) .stat__num{font-size:clamp(30px,3.4vw,44px)}
+  body:not(.login-page) .bento{gap:14px}
+  body:not(.login-page) .card{padding:20px 21px}
+  body:not(.login-page) .card__title{font-size:18px}
+  body:not(.login-page) .big{font-size:clamp(34px,4vw,50px)}
+  body:not(.login-page) .field input,
+  body:not(.login-page) .field select{padding:9px 11px;font-size:14px}
+}
+@media (max-width:900px){
+  body:not(.login-page) .view__title,
+  body:not(.login-page) .hello__title{font-size:clamp(29px,7vw,40px)}
+  body:not(.login-page) .card__title{font-size:18px}
+  body:not(.login-page) .card{padding:12px!important}
+  body:not(.login-page) .bento{gap:12px}
+}
+
