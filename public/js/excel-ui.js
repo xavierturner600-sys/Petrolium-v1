@@ -115,9 +115,31 @@
     return null;
   }
   function parseClients(buf) {
-    const wb = XLSX.read(buf, { type: "array" }), out = new Map(), warn = [];
+    const wb = XLSX.read(buf, { type: "array" }), out = new Map(), warn = [], summaryBalances = new Map();
+    const norm = v => String(v ?? "").trim().toLowerCase().replace(/\\s+/g, " ");
+    // The summary's Balance column is the authoritative closing balance.
+    // Capture it before reading the individual client ledgers.
     for (const sn of wb.SheetNames) {
-      if (["Dashboard", "Clients Summary"].includes(sn)) continue;
+      if (!/client\\s*summary/i.test(sn)) continue;
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, raw: true });
+      const hi = grid.findIndex(row => {
+        const h = (row || []).map(norm);
+        return h.some(x => x === "client" || x === "client name") && h.some(x => x === "balance" || x === "closing balance");
+      });
+      if (hi < 0) continue;
+      const headers = grid[hi].map(norm);
+      const ni = headers.findIndex(x => x === "client" || x === "client name");
+      const bi = headers.findIndex(x => x === "balance" || x === "closing balance");
+      for (const row of grid.slice(hi + 1)) {
+        const name = row && row[ni] != null ? String(row[ni]).trim() : "";
+        if (!name) continue;
+        const raw = row[bi];
+        if (raw == null || raw === "") continue;
+        summaryBalances.set(norm(name), Math.round(numv(raw) * 100) / 100);
+      }
+    }
+    for (const sn of wb.SheetNames) {
+      if (/^(dashboard|clients summary)$/i.test(sn.trim())) continue;
       const ws = wb.Sheets[sn]; if (!ws["!ref"]) continue;
       const get = (r, c) => { const cell = ws[XLSX.utils.encode_cell({ r: r - 1, c: c - 1 })]; return cell ? cell.v : undefined; };
       const rn = get(2, 2), name = rn != null && String(rn).trim() ? String(rn).trim() : sn.trim();
@@ -133,9 +155,23 @@
         if (!t) { const parts = []; if (numv(dl) > 0) parts.push("Diesel " + numv(dl) + " Liters"); if (numv(pl) > 0) parts.push("Petrol " + numv(pl) + " Liters"); t = parts.join(" / ") || (p > 0 && f === 0 ? "Payment Received" : "Fuel Supply"); }
         rows.push({ d, t, f, p });
       }
-      if (!rows.length && ob === 0) continue;
-      const key = name.toLowerCase();
-      if (out.has(key)) { warn.push("Two sheets named “" + name + "” were merged."); out.get(key).rows.push(...rows); } else out.set(key, { name, sheet_name: sn, opening_balance: ob, rows });
+      if (!rows.length && ob === 0 && !summaryBalances.has(norm(name))) continue;
+      const key = norm(name);
+      if (out.has(key)) { warn.push("Two sheets named “" + name + "” were merged."); out.get(key).rows.push(...rows); }
+      else out.set(key, { name, sheet_name: sn, opening_balance: ob, rows });
+    }
+    // Preserve the summary's adjusted closing balance by folding the difference
+    // into opening_balance. This keeps all transaction rows intact and makes
+    // the result stable on every subsequent Excel sync/export.
+    for (const [key, target] of summaryBalances) {
+      let client = out.get(key);
+      if (!client) { client = { name: key, sheet_name: "", opening_balance: target, rows: [] }; out.set(key, client); }
+      const ledgerNet = client.rows.reduce((sum, row) => sum + row.f - row.p, 0);
+      const correctedOpening = Math.round((target - ledgerNet) * 100) / 100;
+      const calculated = Math.round((client.opening_balance + ledgerNet) * 100) / 100;
+      if (Math.abs(calculated - target) >= 0.01)
+        warn.push(client.name + ": summary balance was applied (opening balance adjusted by Rs " + Math.round((correctedOpening - client.opening_balance) * 100) / 100 + ") to preserve the Excel closing balance.");
+      client.opening_balance = correctedOpening;
     }
     return { clients: [...out.values()], warn };
   }
