@@ -116,11 +116,11 @@
   }
   function parseClients(buf) {
     const wb = XLSX.read(buf, { type: "array" }), out = new Map(), warn = [], summaryBalances = new Map();
-    const norm = v => String(v ?? "").trim().toLowerCase().replace(/\\s+/g, " ");
+    const norm = v => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
     // The summary's Balance column is the authoritative closing balance.
     // Capture it before reading the individual client ledgers.
     for (const sn of wb.SheetNames) {
-      if (!/client\\s*summary/i.test(sn)) continue;
+      if (!/client\s*summary/i.test(sn)) continue;
       const grid = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, raw: true });
       const hi = grid.findIndex(row => {
         const h = (row || []).map(norm);
