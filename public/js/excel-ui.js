@@ -124,18 +124,22 @@
       const grid = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, raw: true });
       const hi = grid.findIndex(row => {
         const h = (row || []).map(norm);
-        return h.some(x => x === "client" || x === "client name") && h.some(x => x === "balance" || x === "closing balance");
+        const hasName = h.some(x => x === "client" || x === "client name" || x === "name");
+        const hasBalance = h.some(x => x === "balance" || x === "closing balance" || x.startsWith("current balance"));
+        return hasName && hasBalance;
       });
       if (hi < 0) continue;
       const headers = grid[hi].map(norm);
-      const ni = headers.findIndex(x => x === "client" || x === "client name");
-      const bi = headers.findIndex(x => x === "balance" || x === "closing balance");
+      const ni = headers.findIndex(x => x === "client" || x === "client name" || x === "name");
+      const bi = headers.findIndex(x => x === "balance" || x === "closing balance" || x.startsWith("current balance"));
       for (const row of grid.slice(hi + 1)) {
         const name = row && row[ni] != null ? String(row[ni]).trim() : "";
         if (!name) continue;
         const raw = row[bi];
-        if (raw == null || raw === "") continue;
-        summaryBalances.set(norm(name), Math.round(numv(raw) * 100) / 100);
+        if (raw == null || raw === "" || !Number.isFinite(numv(raw))) continue;
+        // The workbook's Clients Summary displays balances as whole rupees
+        // (Rs #,##0). Use that displayed amount as the authoritative balance.
+        summaryBalances.set(norm(name), Math.round(numv(raw)));
       }
     }
     for (const sn of wb.SheetNames) {
