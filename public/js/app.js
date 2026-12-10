@@ -323,7 +323,7 @@ function adjCard(P) {
   const opt = a => a.map(x => '<option value="' + esc(x) + '">').join("");
   return '<article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Net profit</h2><span class="badge ' + (N.net < 0 ? "crit" : "ok") + '">' + (N.net < 0 ? "Loss" : "Profit") + " Rs " + fmtN(Math.abs(N.net)) + "</span></header>" +
     kv("Gross profit (petrol + diesel)", pv(N.gross)) +
-    '<h3 class="subhead">Add: other income</h3>' + (inc.length ? inc.map(incomeRow).join("") : '<p class="muted small">None entered for this period.</p>') + kv("Total income", "<b>" + fmtN(N.totalIncome) + "</b>") +
+    '<h3 class="subhead">Add: other income</h3>' + (inc.length ? inc.map(incomeRow).join("") : '<p class="muted small">None entered for this period.</p>') + '<details class="ref"><summary>Oil profit calculation</summary>' + kv("Oil sale amount", rs(N.oilSales)) + kv("Litres sold (sale ÷ Rs 800)", fmtN(N.oilLitres)) + kv("Oil purchase cost (litres × Rs 500)", rs(N.oilCost)) + kv("Oil profit", rs(N.oilProfit)) + "</details>" + kv("Total income", "<b>" + fmtN(N.totalIncome) + "</b>") +
     '<h3 class="subhead">Less: deductions</h3>' + (ded.length ? ded.map(row).join("") : '<p class="muted small">None entered for this period.</p>') + kv("Total deductions", "<b>" + fmtN(N.dedTotal) + "</b>") +
     '<div class="kv kv--net"><span>NET PROFIT</span><b>' + pv(N.net) + "</b></div>" +
     (isAdmin() ? '<h3 class="subhead">Add your own line</h3><form class="form" id="adjForm" novalidate>' +
