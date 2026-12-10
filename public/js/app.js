@@ -318,11 +318,12 @@ function profitChart(P) {
 }
 function adjCard(P) {
   const N = P.net, row = a => '<div class="kv"><span>' + fmtShort(a.key) + " · " + esc(a.category) + (a.note ? '<br><span class="muted">' + esc(a.note) + "</span>" : "") + '</span><span class="adjr"><b>' + fmtN(a.amount) + "</b>" + (a.src === "web" && isAdmin() ? '<button class="x-btn" data-del="adjustment:' + a.id + '">Delete</button>' : "") + "</span></div>";
-  const inc = P.adjustments.filter(a => a.kind === "income"), ded = P.adjustments.filter(a => a.kind === "deduction");
+  const inc = N.income, ded = P.adjustments.filter(a => a.kind === "deduction");
+  const incomeRow = a => '<div class="kv"><span>' + esc(a.category) + '</span><b>' + fmtN(a.amount) + '</b></div>';
   const opt = a => a.map(x => '<option value="' + esc(x) + '">').join("");
   return '<article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Net profit</h2><span class="badge ' + (N.net < 0 ? "crit" : "ok") + '">' + (N.net < 0 ? "Loss" : "Profit") + " Rs " + fmtN(Math.abs(N.net)) + "</span></header>" +
     kv("Gross profit (petrol + diesel)", pv(N.gross)) +
-    '<h3 class="subhead">Add: other income</h3>' + (inc.length ? inc.map(row).join("") : '<p class="muted small">None entered for this period.</p>') + kv("Total income", "<b>" + fmtN(N.totalIncome) + "</b>") +
+    '<h3 class="subhead">Add: other income</h3>' + (inc.length ? inc.map(incomeRow).join("") : '<p class="muted small">None entered for this period.</p>') + kv("Total income", "<b>" + fmtN(N.totalIncome) + "</b>") +
     '<h3 class="subhead">Less: deductions</h3>' + (ded.length ? ded.map(row).join("") : '<p class="muted small">None entered for this period.</p>') + kv("Total deductions", "<b>" + fmtN(N.dedTotal) + "</b>") +
     '<div class="kv kv--net"><span>NET PROFIT</span><b>' + pv(N.net) + "</b></div>" +
     (isAdmin() ? '<h3 class="subhead">Add your own line</h3><form class="form" id="adjForm" novalidate>' +
