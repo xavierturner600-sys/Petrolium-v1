@@ -3,7 +3,8 @@
    register: Daily_Sale_Register.xlsx  -> sheets "Daily sales", "Fuel Purchase", "Estimated Dip Stock", "FIFO Daily Summary"
    renovation: Mustafa_Petroleum.xlsx  -> sheet "Renovation Cost" */
 (function (root) {
-  const XLSX = new Proxy({}, { get: (_, k) => root.XLSX[k] });   // xlsx.full.min.js is loaded only when needed
+  const XLSX = new Proxy({}, { get: (_, k) => root.XLSX[k] });
+  const CUTOFF = "2026-12-01";   // xlsx.full.min.js is loaded only when needed
   const register = (function () {
 // Reads Daily_Sale_Register.xlsx into plain JSON. Same logic as the old Fuel_Dashboard.html,
 // moved to the server so the browser only ever receives clean data.
@@ -64,7 +65,7 @@ function parseWorkbook(file) {
     lit: c("actual liters sold", "actual litres sold", "litres sold", "liters sold"),
     amt: c("actual amount", "amount"),
     exp: c("expenses"), cr: c("credit sale"), own: c("owner vehicles"), comp: c("company account"),
-    cc: c("cash cedit", "cash credit"), oil: c("oil sale"), racc: c("received in acc"), rcash: c("received in cash")
+    cc: c("cash cedit", "cash credit"), si: c("service station income"), oil: c("oil sale"), racc: c("received in acc"), rcash: c("received in cash")
   };
   if (ix.d < 0 || ix.f < 0 || ix.lit < 0 || ix.amt < 0)
     throw new Error("Daily sales sheet is missing Date / Fuel Type / Actual Liters Sold / Actual Amount columns");
@@ -73,10 +74,10 @@ function parseWorkbook(file) {
   for (const r of S.rows) {
     if (!r) continue;
     const key = toKey(r[ix.d]), fuel = fuelOf(r[ix.f]);
-    if (!key || !fuel) continue;
+    if (!key || !fuel || key < CUTOFF) continue;
     sales.push({ src: "excel", key, fuel, shift: ix.shift >= 0 && r[ix.shift] ? String(r[ix.shift]) : "", lit: g(r, ix.lit), amt: g(r, ix.amt),
       exp: g(r, ix.exp), credit: g(r, ix.cr), owner: g(r, ix.own), comp: g(r, ix.comp),
-      cashcr: g(r, ix.cc), oil: g(r, ix.oil), racc: g(r, ix.racc), rcash: g(r, ix.rcash) });
+      cashcr: g(r, ix.cc), service_income: g(r, ix.si), oil: g(r, ix.oil), racc: g(r, ix.racc), rcash: g(r, ix.rcash) });
   }
 
   const purch = [];
@@ -87,7 +88,7 @@ function parseWorkbook(file) {
     for (const r of P.rows) {
       if (!r) continue;
       const key = toKey(r[px.d]), fuel = fuelOf(r[px.f]);
-      if (!key || !fuel) continue;
+      if (!key || !fuel || key < CUTOFF) continue;
       const qty = num(r[px.q]), rate = num(r[px.rate]);
       const cost = isNum(r[px.cost]) ? r[px.cost] : qty * rate;
       const paid = isNum(r[px.paid]) ? r[px.paid] : null;
@@ -101,6 +102,7 @@ function parseWorkbook(file) {
 
   // "Estimated Dip Stock": typed by hand — Date, Dip Timing, Petrol Dip, Petrol Stock, Diesel Dip, Diesel Stock
   const dips = [], warnings = [];
+  if (findSheet(wb, "oil", "purchase")) warnings.push("The Oil Purchase sheet is present but is not imported; the site does not yet have a separate oil-purchase ledger.");
   if (dSheet) {
     const a = XLSX.utils.sheet_to_json(dSheet, { header: 1, raw: true, defval: null });
     const h = a.findIndex(r => r && r.some(x => norm(x) === "date"));
@@ -118,6 +120,7 @@ function parseWorkbook(file) {
         const hasNum = e.petrolStock != null || e.dieselStock != null || e.petrolDip != null || e.dieselDip != null;
         if (!hasNum) return;
         if (!e.key) { warnings.push("Estimated Dip Stock, row " + (h + n + 2) + ": date can’t be read, so the row was skipped"); return; }
+        if (e.key < CUTOFF) return;
         dips.push(e);
       });
     }
@@ -129,7 +132,7 @@ function parseWorkbook(file) {
       const F = rowsOf(fSheet, ["date", "petrol"]), fc = F.col;
       const fx = { d: fc("date"), pl: fc("petrol litres"), pa: fc("petrol sales"), pc: fc("petrol cost"), dl: fc("diesel litres"), da: fc("diesel sales"), dc: fc("diesel cost") };
       if (Object.values(fx).every(i => i >= 0))
-        for (const r of F.rows) { if (!r) continue; const key = toKey(r[fx.d]); if (!key) continue;
+        for (const r of F.rows) { if (!r) continue; const key = toKey(r[fx.d]); if (!key || key < CUTOFF) continue;
           fifoRef.push({ key, pl: num(r[fx.pl]), pa: num(r[fx.pa]), pc: num(r[fx.pc]), dl: num(r[fx.dl]), da: num(r[fx.da]), dc: num(r[fx.dc]) }); }
     } catch (e) { /* optional sheet: ignore if it is laid out differently */ }
   }
@@ -169,7 +172,7 @@ function parseRenovation(file) {
   const head = a[h].map(norm), col = (...n) => { for (const x of n) { const i = head.findIndex(c => c === x || c.includes(x)); if (i >= 0) return i; } return -1; };
   const ix = { d: col("date"), c: col("category"), a: col("amount"), m: col("payment method", "method", "payment"), r: col("remark") };
   const warnings = [], rows = [], canon = new Map();
-  let sheetTotal = null;
+  let sheetTotal = null, excludedOld = 0;
   a.slice(h + 1).forEach((r, n) => {
     if (!r || r.every(c => c == null || c === "")) return;
     const line = h + n + 2, key = toKey(r[ix.d]), v = amt(r[ix.a]);
@@ -180,6 +183,7 @@ function parseRenovation(file) {
       return;
     }
     if (v == null) { if (others) warnings.push("Renovation Cost, row " + line + ": amount is missing or not a number"); return; }
+    if (key < CUTOFF) { excludedOld++; return; }
     const raw = ix.c >= 0 && r[ix.c] != null ? String(r[ix.c]).trim().replace(/\s+/g, " ") : "";
     let category = "Uncategorised";
     if (raw) { const k = raw.toLowerCase(); if (!canon.has(k)) canon.set(k, raw.charAt(0).toUpperCase() + raw.slice(1)); category = canon.get(k); }
@@ -187,7 +191,8 @@ function parseRenovation(file) {
     rows.push({ id: line, key, category, amount: v, method, remark: ix.r >= 0 && r[ix.r] != null ? String(r[ix.r]).trim() : "" });
   });
   const total = rows.reduce((s, x) => s + x.amount, 0);
-  if (sheetTotal != null && Math.abs(sheetTotal - total) > 0.5)
+  if (excludedOld) warnings.push(excludedOld + " Renovation Cost rows dated before 1 Dec 2026 were excluded.");
+  if (!excludedOld && sheetTotal != null && Math.abs(sheetTotal - total) > 0.5)
     warnings.push("The rows add up to Rs " + Math.round(total).toLocaleString("en-IN") + " but the total cell in the sheet says Rs " + Math.round(sheetTotal).toLocaleString("en-IN") + ". Check for a row the app could not read.");
   return { rows, warnings, sheetTotal, sheet: name };
 }
