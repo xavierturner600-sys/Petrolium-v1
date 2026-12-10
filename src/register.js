@@ -141,7 +141,6 @@ export async function registerPreview(env, b) {
       (SELECT COUNT(*) FROM dips WHERE dkey < '2026-12-01') +
       (SELECT COUNT(*) FROM adjustments WHERE dkey < '2026-12-01') +
       (SELECT COUNT(*) FROM fifo_ref WHERE dkey < '2026-12-01') +
-      (SELECT COUNT(*) FROM renovation WHERE dkey < '2026-12-01') +
       (SELECT COUNT(*) FROM transactions WHERE tx_date < '2026-12-01') +
       (SELECT COUNT(*) FROM bills WHERE period_start < '2026-12-01' OR bill_date < '2026-12-01') AS total`).first(),
   ]);
@@ -212,7 +211,7 @@ function cleanReno(b) {
   const rows = Array.isArray(b.rows) ? b.rows : [];
   if (rows.length > 20000) bad('Too many rows');
   return {
-    rows: rows.map((r) => ({ key: D(r.key, 'Renovation Cost'), category: String(r.category || 'Uncategorised').slice(0, 80), amount: N(r.amount), method: String(r.method || 'Not stated').slice(0, 60), remark: String(r.remark || '').slice(0, 300) })).filter(r => r.key >= '2026-12-01'),
+    rows: rows.map((r) => ({ key: D(r.key, 'Renovation Cost'), category: String(r.category || 'Uncategorised').slice(0, 80), amount: N(r.amount), method: String(r.method || 'Not stated').slice(0, 60), remark: String(r.remark || '').slice(0, 300) })),
     warnings: (Array.isArray(b.warnings) ? b.warnings : []).slice(0, 30).map((w) => String(w).slice(0, 300)),
     sheetTotal: NN(b.sheetTotal), filename: String(b.filename || '').slice(0, 200),
   };
