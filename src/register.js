@@ -156,7 +156,7 @@ export async function registerPreview(env, b) {
       status: !c.n ? 'new' : !a.n ? 'removed' : (a.n === c.n && Math.abs(a.amt - c.amt) < 0.5 && Math.abs(a.lit - c.lit) < 0.05) ? 'match' : 'diff' };
   });
   return {
-    excel: { sales: x.sales.length, purchases: x.purch.length, dips: x.dips.length, fifo: x.ref.length, renovation: x.renovation.length, renovation_total: sum(x.renovation, (r) => r.amount), litres: sum(x.sales, (r) => r.lit), amount: sum(x.sales, (r) => r.amt),
+    excel: { sales: x.sales.length, purchases: x.purch.length, dips: x.dips.length, fifo: x.ref.length, renovation: x.renovation.length, renovation_total: sum(x.renovation, (r) => r.amount), cash_credit: sum(x.sales, (r) => r.cashcr), service_station_income: sum(x.sales, (r) => r.service_income), litres: sum(x.sales, (r) => r.lit), amount: sum(x.sales, (r) => r.amt),
       purchased_litres: sum(x.purch.filter((p) => !p.opening), (r) => r.qty), purchase_cost: sum(x.purch.filter((p) => !p.opening), (r) => r.cost), from: keys[0] || null, to: keys[keys.length - 1] || null },
     cloud: { sales: cs.n, purchases: cp.n, dips: cd.n, fifo: cf.n, litres: r2(cs.lit), amount: r2(cs.amt), purchased_litres: r2(cp.qty), purchase_cost: r2(cp.cost), renovation: cr.n, renovation_total: r2(cr.total), from: cs.a, to: cs.b },
     web_rows: { sales: web.s.length, purchases: web.p.length, dips: web.d.length },
