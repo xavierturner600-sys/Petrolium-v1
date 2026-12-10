@@ -4,6 +4,7 @@
    2) "Credit clients"       -> Credit_Clients.xlsx                                  -> billing data
    Files are read in the browser; the Worker only receives clean JSON, shows a comparison first, and applies it only after you confirm. */
 (function () {
+  const CUTOFF = "2026-12-01";
   const nf2 = v => { v = Number(v) || 0; return Math.abs(v - Math.round(v)) < 0.01 ? Math.round(v).toLocaleString("en-IN") : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   const dd = k => k ? fmtD(k) : "–";
   const title = t => '<h1 class="view__title" data-split>' + t + "</h1>";
@@ -20,17 +21,15 @@
   /* =============== 1) DAILY SALE REGISTER =============== */
   const R = { parsed: null, reno: null };
   views.regsync = async () => {
-    const [reg, ren] = await Promise.all([api("/api/sync/log?kind=register"), api("/api/sync/log?kind=renovation")]);
+    const { log } = await api("/api/sync/log?kind=register");
     const m = S.data.meta;
     return title("Daily sale register") +
-      '<div class="bento"><article class="card span-12" data-card><header class="card__head"><h2 class="card__title">Upload Daily_Sale_Register.xlsx</h2><span class="muted">' + (m.modified ? "last upload " + new Date(m.modified * 1000).toLocaleString("en-GB") + (m.file ? " · " + esc(m.file) : "") : "nothing uploaded yet") + "</span></header>" +
-      '<ol class="steps"><li>Choose your workbook (sheets: Daily sales, Fuel Purchase, Estimated Dip Stock, FIFO Daily Summary).</li><li>Check the comparison with what is already in the cloud.</li><li>Tick the confirmation and apply. Nothing changes before that.</li></ol>' +
-      dropzone("rgFile", "Excel rows replace the previously uploaded Excel rows. Entries you typed in the app are kept.") + '<div id="rgOut"></div></article>' +
-      '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Renovation cost file</h2><span class="muted">Mustafa_Petroleum.xlsx</span></header>' + dropzone("rnFile", "Reads the “Renovation Cost” sheet. Other sheets in that file are ignored.") + '<div id="rnOut"></div></article>' +
+      '<div class="bento"><article class="card span-12" data-card><header class="card__head"><h2 class="card__title">Upload Daily Sale Register workbook</h2><span class="muted">' + (m.modified ? "last upload " + new Date(m.modified * 1000).toLocaleString("en-GB") + (m.file ? " · " + esc(m.file) : "") : "nothing uploaded yet") + "</span></header>" +
+      '<ol class="steps"><li>Choose one workbook containing Daily sales, Fuel Purchase, Estimated Dip Stock and Renovation Cost. FIFO Daily Summary is optional.</li><li>Check the comparison with what is already in the cloud.</li><li>Tick the confirmation and apply. Nothing changes before that.</li></ol>' +
+      dropzone("rgFile", "One upload handles daily sales, fuel purchases, dip stock and renovation costs. Only records dated 1 Dec 2026 onward are imported.") + '<div id="rgOut"></div></article>' +
       '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Download</h2></header><p class="muted small">Everything in the cloud (uploaded rows and rows typed here) as one Excel file in the same layout, so it can be uploaded again. Keep a copy every week as an extra backup.</p>' +
       '<div class="toolbar"><button class="dark-btn" data-x="export">Download register (Excel)</button><button class="chip-btn" data-x="json">Full backup (JSON)</button></div></article>' +
-      '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Register upload log</h2></header>' + logTable(reg.log) + "</article>" +
-      '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Renovation upload log</h2></header>' + logTable(ren.log) + "</article></div>";
+      '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Upload log</h2></header>' + logTable(log) + "</article></div>";
   };
   const statusTag = s => ({ match: pill("ok", "Match"), diff: pill("warn", "Changed"), new: pill("", "New"), removed: pill("bad", "Not in file") }[s]);
   function regPreview(pv, file) {
@@ -39,10 +38,11 @@
     return '<h3 class="subhead">Comparison: file ' + esc(file) + " vs cloud</h3>" + (pv.warnings.length ? '<div class="banner warn"><b>Check your Excel file</b><ul>' + pv.warnings.map(w => "<li>" + esc(w) + "</li>").join("") + "</ul></div>" : "") +
       '<div class="scroll"><table><thead><tr><th class="l"></th><th>In this file</th><th>Uploaded before</th></tr></thead><tbody>' + row("Daily sales rows", fmtN(e.sales), fmtN(c.sales)) + row("Litres sold", fmtN(e.litres), fmtN(c.litres)) + row("Sales amount (Rs)", fmtN(e.amount), fmtN(c.amount)) +
       row("Date range", e.from ? fmtD(e.from) + " – " + fmtD(e.to) : "–", c.from ? fmtD(c.from) + " – " + fmtD(c.to) : "–") + row("Fuel purchase rows", fmtN(e.purchases), fmtN(c.purchases)) + row("Purchase cost (Rs, excl. opening)", fmtN(e.purchase_cost), fmtN(c.purchase_cost)) +
-      row("Dip stock rows", fmtN(e.dips), fmtN(c.dips)) + row("FIFO Daily Summary rows", fmtN(e.fifo), fmtN(c.fifo)) + "</tbody></table></div>" +
+      row("Dip stock rows", fmtN(e.dips), fmtN(c.dips)) + row("Renovation Cost rows", fmtN(e.renovation), fmtN(c.renovation)) + row("Renovation total (Rs)", fmtN(e.renovation_total), fmtN(c.renovation_total)) + row("FIFO Daily Summary rows", fmtN(e.fifo), fmtN(c.fifo)) + row("Pre-Dec records to remove", fmtN(pv.cleanup.before_cutoff), "—") + "</tbody></table></div>" +
       '<h3 class="subhead">By month (daily sales)</h3><div class="scroll"><table><thead><tr><th class="l">Month</th><th>Rows in file</th><th>Rows before</th><th>Sales in file</th><th>Sales before</th><th class="l">Status</th></tr></thead><tbody>' +
       pv.months.map(m => '<tr><td class="l">' + monthLabel(m.month) + "</td><td>" + m.excel_rows + "</td><td>" + m.cloud_rows + "</td><td>" + fmtN(m.excel_amt) + "</td><td>" + fmtN(m.cloud_amt) + '</td><td class="l">' + statusTag(m.status) + "</td></tr>").join("") + "</tbody></table></div>" +
-      (pv.web_rows.sales + pv.web_rows.purchases + pv.web_rows.dips ? '<p class="muted small">Entries typed in the app: ' + pv.web_rows.sales + " sales, " + pv.web_rows.purchases + " purchases, " + pv.web_rows.dips + " dips. They stay unless they are duplicates of rows in the file.</p>" : "") +
+      (pv.cleanup.before_cutoff ? '<p class="banner warn">Applying this upload permanently removes ' + fmtN(pv.cleanup.before_cutoff) + ' records dated before 1 Dec 2026, including manually entered records. Credit-client opening balances are carried forward so their current balances are preserved.</p>' : '<p class="muted small">No pre-December records were found to remove.</p>') +
+      (pv.web_rows.sales + pv.web_rows.purchases + pv.web_rows.dips ? '<p class="muted small">Entries typed in the app from 1 Dec 2026 onward are kept unless they are duplicates of rows in the file.</p>' : "") +
       (dups ? '<label class="chk"><input type="checkbox" id="rgDup" checked> Remove ' + dups + " typed-in entries that this file already contains (" + dup.sales + " sales, " + dup.purchases + " purchases, " + dup.dips + " dips), so nothing is counted twice</label>" : "") +
       '<label class="chk"><input type="checkbox" id="rgOk"> I checked the comparison and want to apply this upload</label><div class="toolbar"><button class="dark-btn" id="rgApply" disabled>Apply to cloud</button><span class="form__err" id="rgErr" role="alert"></span></div>';
   }
@@ -51,17 +51,20 @@
       kv("Rows in file", fmtN(pv.excel.rows)) + kv("Total in file", rs(pv.excel.total)) + kv("Date range", pv.excel.from ? fmtD(pv.excel.from) + " – " + fmtD(pv.excel.to) : "–") + kv("Uploaded before", fmtN(pv.cloud.rows) + " rows · " + rs(pv.cloud.total)) +
       '<label class="chk"><input type="checkbox" id="rnOk"> I checked it and want to replace the renovation list</label><div class="toolbar"><button class="dark-btn" id="rnApply" disabled>Apply to cloud</button><span class="form__err" id="rnErr" role="alert"></span></div>';
   }
-  function registerWorkbook(D) {
+  function registerWorkbook(D, renovationRows) {
     const wb = XLSX.utils.book_new(), add = (rows, name, w) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, name); return ws; };
-    const sales = [["Date", "Shift", "Machine No", "Fuel Type", "Actual Liters Sold", "Actual Amount", "Expenses", "Credit Sale", "Owner Vehicles", "Company Account", "Cash Cedit", "Oil Sale", "Received in Acc", "Received in Cash"]];
-    D.sales.forEach(r => sales.push([null, r.shift, null, r.fuel, r.lit, r.amt, r.exp, r.credit, r.owner, r.comp, r.cashcr, r.oil, r.racc, r.rcash]));
-    let ws = add(sales, "Daily sales", [12, 9, 11, 10, 16, 14, 11, 11, 14, 15, 11, 10, 15, 15]); D.sales.forEach((r, i) => { ws[XLSX.utils.encode_cell({ r: i + 1, c: 0 })] = dateCell(r.key); });
+    const sales = [["Date", "Shift", "Machine No", "Fuel Type", "Actual Liters Sold", "Actual Amount", "Expenses", "Credit Sale", "Owner Vehicles", "Company Account", "Cash Credit", "Service Station Income", "Oil Sale", "Received in Acc", "Received in Cash"]];
+    D.sales.forEach(r => sales.push([null, r.shift, null, r.fuel, r.lit, r.amt, r.exp, r.credit, r.owner, r.comp, r.cashcr, r.service_income, r.oil, r.racc, r.rcash]));
+    let ws = add(sales, "Daily sales", [12, 9, 11, 10, 16, 14, 11, 11, 14, 15, 11, 18, 10, 15, 15]); D.sales.forEach((r, i) => { ws[XLSX.utils.encode_cell({ r: i + 1, c: 0 })] = dateCell(r.key); });
     const pur = [["Date", "Invoice No", "Supplier", "Fuel Type", "Quantity Litres", "Total Cost", "Paid", "Balance", "Rates", "Remarks"]];
     D.purch.forEach(r => pur.push([null, r.invoice || "N/A", r.supplier || "N/A", r.fuel, r.qty, r.cost, r.paid, r.due, r.rate, r.remarks || (r.opening ? "Opening Stock" : "")]));
     ws = add(pur, "Fuel Purchase", [12, 14, 24, 10, 15, 14, 14, 12, 10, 36]); D.purch.forEach((r, i) => { ws[XLSX.utils.encode_cell({ r: i + 1, c: 0 })] = dateCell(r.key); });
     const dip = [["Date", "Dip Timing", "Petrol Dip", "Petrol Stock", "Diesel Dip", "Diesel Stock"]];
     D.dips.forEach(r => dip.push([null, r.timing, r.petrolDip, r.petrolStock, r.dieselDip, r.dieselStock]));
     ws = add(dip, "Estimated Dip Stock", [12, 14, 12, 14, 12, 14]); D.dips.forEach((r, i) => { ws[XLSX.utils.encode_cell({ r: i + 1, c: 0 })] = dateCell(r.key); });
+    const ren = [["Date", "Category", "Amount", "Payment Method", "Remark"]];
+    (renovationRows || []).forEach(r => ren.push([null, r.category, r.amount, r.method, r.remark]));
+    ws = add(ren, "Renovation Cost", [12, 24, 14, 18, 40]); (renovationRows || []).forEach((r, i) => { ws[XLSX.utils.encode_cell({ r: i + 1, c: 0 })] = dateCell(r.key); });
     return wb;
   }
   const HR = {
@@ -70,18 +73,11 @@
         const t = e.target;
         if (t.id === "rgFile" && t.files[0]) {
           const f = t.files[0]; $("#rgOut").innerHTML = '<p class="muted">Reading file…</p>';
-          R.parsed = ExcelParse.register(await readFile(f)); R.file = f.name;
+          const buf = await readFile(f); R.parsed = ExcelParse.register(buf); R.reno = ExcelParse.renovation(buf); R.parsed.renovation = R.reno.rows; R.parsed.renovationWarnings = R.reno.warnings; R.parsed.renovationTotal = R.reno.sheetTotal; R.file = f.name;
           const pv = await api("/api/register/preview", { method: "POST", body: { ...R.parsed, filename: f.name } });
           $("#rgOut").innerHTML = regPreview(pv, f.name);
         }
-        if (t.id === "rnFile" && t.files[0]) {
-          const f = t.files[0]; $("#rnOut").innerHTML = '<p class="muted">Reading file…</p>';
-          R.reno = ExcelParse.renovation(await readFile(f)); R.renoFile = f.name;
-          const pv = await api("/api/renovation/preview", { method: "POST", body: { ...R.reno, filename: f.name } });
-          $("#rnOut").innerHTML = renoPreview(pv, f.name);
-        }
         if (t.id === "rgOk") $("#rgApply").disabled = !t.checked;
-        if (t.id === "rnOk") $("#rnApply").disabled = !t.checked;
       }),
       click: guard(async e => {
         const t = e.target.closest("button"); if (!t) return;
@@ -90,12 +86,7 @@
           try { const r = await api("/api/register/apply", { method: "POST", body: { ...R.parsed, filename: R.file, remove_duplicates: !!($("#rgDup") && $("#rgDup").checked) } }); R.parsed = null; await load(); toast("Upload applied"); render(null); }
           catch (x) { $("#rgErr").textContent = x.message; t.disabled = false; }
         }
-        if (t.id === "rnApply") {
-          t.disabled = true; $("#rnErr").textContent = "";
-          try { await api("/api/renovation/apply", { method: "POST", body: { ...R.reno, filename: R.renoFile } }); R.reno = null; await load(); toast("Renovation list updated"); render(null); }
-          catch (x) { $("#rnErr").textContent = x.message; t.disabled = false; }
-        }
-        if (t.dataset.x === "export") { await loadScript("/vendor/xlsx.full.min.js"); download(new Blob([XLSX.write(registerWorkbook(S.data), { bookType: "xlsx", type: "array" })], { type: XLSX_MIME }), "Daily_Sale_Register_export_" + todayKey() + ".xlsx"); }
+        if (t.dataset.x === "export") { await loadScript("/vendor/xlsx.full.min.js"); download(new Blob([XLSX.write(registerWorkbook(S.data, (S.reno || {}).rows || []), { bookType: "xlsx", type: "array" })], { type: XLSX_MIME }), "Daily_Sale_Register_export_" + todayKey() + ".xlsx"); }
         if (t.dataset.x === "json") download(new Blob([JSON.stringify({ exported_at: new Date().toISOString(), sales: S.data.sales, purchases: S.data.purch, dips: S.data.dips, adjustments: S.data.adjustments, renovation: (S.reno || {}).rows || [] }, null, 1)], { type: "application/json" }), "mustafa_petroleum_register_backup_" + todayKey() + ".json");
       }),
     },
@@ -147,14 +138,14 @@
       const ws = wb.Sheets[sn]; if (!ws["!ref"]) continue;
       const get = (r, c) => { const cell = ws[XLSX.utils.encode_cell({ r: r - 1, c: c - 1 })]; return cell ? cell.v : undefined; };
       const rn = get(2, 2), name = rn != null && String(rn).trim() ? String(rn).trim() : sn.trim();
-      const ob = numv(get(5, 2)); let hr = 8;
+      let ob = numv(get(5, 2)); let hr = 8;
       for (let r = 1; r < 15; r++) { const v = get(r, 1); if (v != null && String(v).trim().toLowerCase() === "date") { hr = r; break; } }
       const last = XLSX.utils.decode_range(ws["!ref"]).e.r + 1, rows = [];
       for (let r = hr + 1; r <= last; r++) {
         const dv = get(r, 1), desc = get(r, 2), pl = get(r, 3), dl = get(r, 5), fa = get(r, 7), pa = get(r, 8);
         if (dv == null && fa == null && pa == null) continue;
         const d = toISO(dv); if (!d) continue;
-        const f = Math.round(numv(fa) * 100) / 100, p = Math.round(numv(pa) * 100) / 100; if (f === 0 && p === 0) continue;
+        const f = Math.round(numv(fa) * 100) / 100, p = Math.round(numv(pa) * 100) / 100; if (d < CUTOFF) { ob += f - p; continue; } if (f === 0 && p === 0) continue;
         let t = desc != null && String(desc).trim() ? String(desc).trim() : "";
         if (!t) { const parts = []; if (numv(dl) > 0) parts.push("Diesel " + numv(dl) + " Liters"); if (numv(pl) > 0) parts.push("Petrol " + numv(pl) + " Liters"); t = parts.join(" / ") || (p > 0 && f === 0 ? "Payment Received" : "Fuel Supply"); }
         rows.push({ d, t, f, p });
