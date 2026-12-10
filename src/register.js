@@ -33,7 +33,7 @@ const nn = (v, name, { req = false, max = 1e9 } = {}) => {
   if (v === '' || v == null) { if (req) bad(name + ' is required'); return null; }
   const n = +v; if (!isFinite(n) || n < 0 || n > max) bad(name + ' must be a number of 0 or more'); return n;
 };
-const dateKey = (v, name = 'Date') => { if (!isDate(String(v || ''))) bad(name + ' must be a valid date'); return String(v); };
+const dateKey = (v, name = 'Date') => { const k = String(v || ''); if (!isDate(k)) bad(name + ' must be a valid date'); if (k < '2026-12-01') bad(name + ' must be on or after 1 Dec 2026'); return k; };
 const fuelOf = (v) => { if (v !== 'Petrol' && v !== 'Diesel') bad('Choose Petrol or Diesel'); return v; };
 function cleanEntry(type, d) {
   if (type === 'sale') {
