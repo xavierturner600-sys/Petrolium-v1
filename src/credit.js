@@ -85,6 +85,7 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
       const b = await body();
       const cid = intId(b.client_id);
       if (!isDate(b.tx_date)) bad('Date is invalid');
+      if (b.tx_date < '2026-12-01') bad('Date must be on or after 1 Dec 2026');
       if (b.tx_date > addDays(todayPK(env), 1)) bad('Date is in the future');
       const fuel = num(b.fuel_amount ?? 0, 'Fuel amount', { min: 0, max: 1e9 }), pay = num(b.payment ?? 0, 'Payment', { min: 0, max: 1e9 });
       if ((fuel > 0) === (pay > 0)) bad('Enter either a fuel amount or a payment');
@@ -118,6 +119,7 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
       const b = await body();
       const cid = intId(b.client_id);
       if (!isDate(b.start) || !isDate(b.end) || !isDate(b.bill_date)) bad('Dates are invalid');
+      if (b.start < '2026-12-01' || b.bill_date < '2026-12-01') bad('Bill dates must be on or after 1 Dec 2026');
       if (b.start > b.end) bad('Period start is after period end');
       const [c, tx] = await DB.batch([
         DB.prepare('SELECT id, name, opening_balance FROM clients WHERE id = ?1').bind(cid),
