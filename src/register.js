@@ -128,7 +128,7 @@ async function webRowsOf(DB) {
 export async function registerPreview(env, b) {
   const x = cleanRegister(b), DB = env.DB;
   const [cs, cp, cd, cf, ms, web, cr, old] = await Promise.all([
-    DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(lit),0) lit, COALESCE(SUM(amt),0) amt, MIN(dkey) a, MAX(dkey) b FROM sales WHERE src='excel'").first(),
+    DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(lit),0) lit, COALESCE(SUM(amt),0) amt, COALESCE(SUM(cashcr),0) cash_credit, COALESCE(SUM(service_income),0) service_station_income, MIN(dkey) a, MAX(dkey) b FROM sales WHERE src='excel'").first(),
     DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE src='excel'").first(),
     DB.prepare("SELECT COUNT(*) n FROM dips WHERE src='excel'").first(),
     DB.prepare('SELECT COUNT(*) n FROM fifo_ref').first(),
@@ -158,7 +158,7 @@ export async function registerPreview(env, b) {
   return {
     excel: { sales: x.sales.length, purchases: x.purch.length, dips: x.dips.length, fifo: x.ref.length, renovation: x.renovation.length, renovation_total: sum(x.renovation, (r) => r.amount), cash_credit: sum(x.sales, (r) => r.cashcr), service_station_income: sum(x.sales, (r) => r.service_income), litres: sum(x.sales, (r) => r.lit), amount: sum(x.sales, (r) => r.amt),
       purchased_litres: sum(x.purch.filter((p) => !p.opening), (r) => r.qty), purchase_cost: sum(x.purch.filter((p) => !p.opening), (r) => r.cost), from: keys[0] || null, to: keys[keys.length - 1] || null },
-    cloud: { sales: cs.n, purchases: cp.n, dips: cd.n, fifo: cf.n, litres: r2(cs.lit), amount: r2(cs.amt), purchased_litres: r2(cp.qty), purchase_cost: r2(cp.cost), renovation: cr.n, renovation_total: r2(cr.total), from: cs.a, to: cs.b },
+    cloud: { sales: cs.n, purchases: cp.n, dips: cd.n, fifo: cf.n, litres: r2(cs.lit), amount: r2(cs.amt), cash_credit: r2(cs.cash_credit), service_station_income: r2(cs.service_station_income), purchased_litres: r2(cp.qty), purchase_cost: r2(cp.cost), renovation: cr.n, renovation_total: r2(cr.total), from: cs.a, to: cs.b },
     web_rows: { sales: web.s.length, purchases: web.p.length, dips: web.d.length },
     duplicates: { sales: findDup(web.s, x.sales, sKey).length, purchases: findDup(web.p, x.purch, pKey).length, dips: findDup(web.d, x.dips, dKey).length },
     months, cleanup: { before_cutoff: old.total || 0 }, warnings: x.warnings,
