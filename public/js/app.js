@@ -115,9 +115,9 @@ function setQuick(q) {
   const last = s[s.length - 1].key;
   if (q === "month") { S.range.from = last.slice(0, 7) + "-01"; S.range.to = last; } else { S.range.from = addDays(last, -(+q - 1)); S.range.to = last; }
 }
-const daily = Sl => { const m = new Map(); Sl.forEach(r => { const o = m.get(r.key) || { key: r.key, pl: 0, dl: 0, pa: 0, da: 0, exp: 0, credit: 0, owner: 0, comp: 0, oil: 0, rcash: 0 };
+const daily = Sl => { const m = new Map(); Sl.forEach(r => { const o = m.get(r.key) || { key: r.key, pl: 0, dl: 0, pa: 0, da: 0, exp: 0, credit: 0, owner: 0, comp: 0, oil: 0, rcash: 0, cashcr: 0, service_income: 0 };
   if (r.fuel === "Petrol") { o.pl += r.lit; o.pa += r.amt; } else { o.dl += r.lit; o.da += r.amt; }
-  o.exp += r.exp; o.credit += r.credit; o.owner += r.owner; o.comp += r.comp; o.oil += r.oil; o.rcash += r.rcash; m.set(r.key, o); });
+  o.exp += r.exp; o.credit += r.credit; o.owner += r.owner; o.comp += r.comp; o.oil += r.oil; o.rcash += r.rcash; o.cashcr += r.cashcr; o.service_income += r.service_income; m.set(r.key, o); });
   return [...m.values()].sort(byKey); };
 
 /* ============ views ============ */
