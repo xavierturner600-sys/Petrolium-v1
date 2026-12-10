@@ -118,9 +118,9 @@ function findDup(webRows, incoming, keyOf) {      // typed-in rows that the Exce
 }
 async function webRowsOf(DB) {
   const [s, p, d] = await DB.batch([
-    DB.prepare("SELECT id, dkey AS \"key\", shift, fuel, lit, amt FROM sales WHERE src='web'"),
-    DB.prepare("SELECT id, dkey AS \"key\", fuel, qty, cost FROM purchases WHERE src='web'"),
-    DB.prepare("SELECT id, dkey AS \"key\", timing, petrol_dip AS petrolDip, petrol_stock AS petrolStock, diesel_dip AS dieselDip, diesel_stock AS dieselStock FROM dips WHERE src='web'"),
+    DB.prepare("SELECT id, dkey AS \"key\", shift, fuel, lit, amt FROM sales WHERE src='web' AND dkey >= '2026-12-01'"),
+    DB.prepare("SELECT id, dkey AS \"key\", fuel, qty, cost FROM purchases WHERE src='web' AND dkey >= '2026-12-01'"),
+    DB.prepare("SELECT id, dkey AS \"key\", timing, petrol_dip AS petrolDip, petrol_stock AS petrolStock, diesel_dip AS dieselDip, diesel_stock AS dieselStock FROM dips WHERE src='web' AND dkey >= '2026-12-01'"),
   ]);
   return { s: s.results, p: p.results, d: d.results };
 }
