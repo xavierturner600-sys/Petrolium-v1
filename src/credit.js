@@ -167,12 +167,14 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
       const name = str(c?.name, 120, 'Client name');
       const rows = Array.isArray(c.rows) ? c.rows : bad('Rows missing');
       if (rows.length > 20000) bad('Too many rows');
+      const cleaned = rows.map((r) => {
+        if (!isDate(r.d)) bad(`Bad date in ${name}`);
+        return { d: r.d, t: String(r.t ?? '').slice(0, 200), f: num(r.f ?? 0, 'Fuel', { min: 0, max: 1e9 }), p: num(r.p ?? 0, 'Payment', { min: 0, max: 1e9 }) };
+      });
+      const carry = cleaned.filter(r => r.d < '2026-12-01').reduce((sum, r) => sum + r.f - r.p, 0);
       return {
-        name, sheet_name: str(c.sheet_name ?? '', 100, 'Sheet', false), opening_balance: num(c.opening_balance ?? 0, 'Opening balance'),
-        rows: rows.map((r) => {
-          if (!isDate(r.d)) bad(`Bad date in ${name}`);
-          return { d: r.d, t: String(r.t ?? '').slice(0, 200), f: num(r.f ?? 0, 'Fuel', { min: 0, max: 1e9 }), p: num(r.p ?? 0, 'Payment', { min: 0, max: 1e9 }) };
-        }),
+        name, sheet_name: str(c.sheet_name ?? '', 100, 'Sheet', false), opening_balance: r2(num(c.opening_balance ?? 0, 'Opening balance') + carry),
+        rows: cleaned.filter(r => r.d >= '2026-12-01'),
       };
     };
     const key = (d, f, p) => `${d}|${Number(f).toFixed(2)}|${Number(p).toFixed(2)}`;
