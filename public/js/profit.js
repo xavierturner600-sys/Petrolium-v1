@@ -162,13 +162,19 @@ function compute(data, opt) {
   /* manual other income / deductions */
   const adjRows = adj.filter(a => inRange(a.key)).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : (a.id || 0) - (b.id || 0));
   const grp = kind => { const m = new Map(); adjRows.filter(a => a.kind === kind).forEach(a => m.set(a.category, (m.get(a.category) || 0) + (+a.amount || 0))); return [...m].map(([category, amount]) => ({ category, amount })); };
-  const income = grp("income"), deductions = grp("deduction");
+  /* Oil and service-station income come directly from the Daily sales sheet. */
+  const inSales = sales.filter(s => inRange(s.key)), sm = k => inSales.reduce((a, s) => a + (s[k] || 0), 0);
+  const oilSales = sm("oil"), oilLitres = oilSales / 800, oilCost = oilLitres * 500, oilProfit = oilSales - oilCost;
+  const serviceStationIncome = sm("service_income");
+  const income = grp("income").concat([
+    { category: "Oil Profit", amount: r2(oilProfit) },
+    { category: "Service Station Income", amount: r2(serviceStationIncome) }
+  ]), deductions = grp("deduction");
   const incomeTotal = income.reduce((a, x) => a + x.amount, 0), dedTotal = deductions.reduce((a, x) => a + x.amount, 0);
-  const net = { gross: tot.tg, income, incomeTotal, totalIncome: tot.tg + incomeTotal, deductions, dedTotal, net: tot.tg + incomeTotal - dedTotal };
+  const net = { gross: tot.tg, income, incomeTotal, totalIncome: tot.tg + incomeTotal, deductions, dedTotal, oilSales, oilLitres, oilCost, oilProfit: r2(oilProfit), serviceStationIncome: r2(serviceStationIncome), net: tot.tg + incomeTotal - dedTotal };
 
   /* reference only: figures that already sit in the Daily sales sheet */
-  const inSales = sales.filter(s => inRange(s.key)), sm = k => inSales.reduce((a, s) => a + (s[k] || 0), 0);
-  const memo = { expenses: sm("exp"), owner: sm("owner"), oil: sm("oil"), credit: sm("credit") };
+  const memo = { expenses: sm("exp"), owner: sm("owner"), oil: oilSales, credit: sm("credit") };
 
   /* value of the latest dip stock: cost by newest lots, and what it should sell for at the latest pump rate */
   const lastRate = f => { for (let i = sales.length - 1; i >= 0; i--) { const s = sales[i]; if (s.fuel === f && s.lit > 0) return r2(s.amt / s.lit); } return 0; };
