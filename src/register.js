@@ -2,7 +2,7 @@
 import { bad, json, str, num, r2, isDate, audit, chunk } from './util.js';
 
 const bump = (DB) => DB.prepare("UPDATE settings SET v = CAST(v AS INTEGER) + 1 WHERE k = 'version'");
-const SALES_SQL = `SELECT id, src, 'sale' AS type, dkey AS "key", shift, fuel, lit, amt, exp, credit, owner, comp, cashcr, oil, racc, rcash, created_at AS createdAt
+const SALES_SQL = `SELECT id, src, 'sale' AS type, dkey AS "key", shift, fuel, lit, amt, exp, credit, owner, comp, cashcr, service_income, oil, racc, rcash, created_at AS createdAt
   FROM sales ORDER BY dkey, CASE src WHEN 'excel' THEN 0 ELSE 1 END, id`;
 const PURCH_SQL = `SELECT id, src, 'purchase' AS type, dkey AS "key", fuel, qty, rate, cost, paid, due, supplier, invoice, remarks, opening, created_at AS createdAt
   FROM purchases ORDER BY dkey, CASE src WHEN 'excel' THEN 0 ELSE 1 END, id`;
@@ -40,7 +40,7 @@ function cleanEntry(type, d) {
     const lit = nn(d.lit, 'Litres sold', { req: true, max: 1e6 }), rate = nn(d.rate, 'Rate per litre', { req: true, max: 1e5 });
     return { key: dateKey(d.key), shift: str(d.shift, 10, 'Shift', false), fuel: fuelOf(d.fuel), lit, amt: r2(lit * rate),
       exp: nn(d.exp, 'Expenses') || 0, credit: nn(d.credit, 'Credit sale') || 0, owner: nn(d.owner, 'Owner vehicles') || 0, comp: nn(d.comp, 'Company account') || 0,
-      cashcr: nn(d.cashcr, 'Cash credit') || 0, oil: nn(d.oil, 'Oil sale') || 0, racc: nn(d.racc, 'Received in account') || 0, rcash: nn(d.rcash, 'Received in cash') || 0 };
+      cashcr: nn(d.cashcr, 'Cash credit') || 0, service_income: nn(d.service_income, 'Service Station Income') || 0, oil: nn(d.oil, 'Oil sale') || 0, racc: nn(d.racc, 'Received in account') || 0, rcash: nn(d.rcash, 'Received in cash') || 0 };
   }
   if (type === 'purchase') {
     const qty = nn(d.qty, 'Litres', { req: true, max: 1e6 }), rate = nn(d.rate, 'Rate per litre', { req: true, max: 1e5 });
@@ -67,8 +67,8 @@ export async function addEntry(env, sess, type, data) {
   if (sess.role !== 'admin' && !(sess.role === 'dip' && type === 'dip')) bad(`Your account (${sess.role}) is not allowed to do that`, 403);
   const e = cleanEntry(type, data || {}), DB = env.DB, u = sess.username;
   let st;
-  if (type === 'sale') st = DB.prepare(`INSERT INTO sales (src,dkey,shift,fuel,lit,amt,exp,credit,owner,comp,cashcr,oil,racc,rcash,added_by) VALUES ('web',?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)`)
-    .bind(e.key, e.shift, e.fuel, e.lit, e.amt, e.exp, e.credit, e.owner, e.comp, e.cashcr, e.oil, e.racc, e.rcash, u);
+  if (type === 'sale') st = DB.prepare(`INSERT INTO sales (src,dkey,shift,fuel,lit,amt,exp,credit,owner,comp,cashcr,service_income,oil,racc,rcash,added_by) VALUES ('web',?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`)
+    .bind(e.key, e.shift, e.fuel, e.lit, e.amt, e.exp, e.credit, e.owner, e.comp, e.cashcr, e.service_income, e.oil, e.racc, e.rcash, u);
   else if (type === 'purchase') st = DB.prepare(`INSERT INTO purchases (src,dkey,fuel,qty,rate,cost,paid,due,supplier,invoice,remarks,opening,added_by) VALUES ('web',?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,0,?11)`)
     .bind(e.key, e.fuel, e.qty, e.rate, e.cost, e.paid, e.due, e.supplier, e.invoice, e.remarks, u);
   else if (type === 'dip') st = DB.prepare(`INSERT INTO dips (src,dkey,timing,petrol_dip,petrol_stock,diesel_dip,diesel_stock,added_by) VALUES ('web',?1,?2,?3,?4,?5,?6,?7)`)
@@ -91,14 +91,18 @@ const D = (v, what) => { if (!isDate(v)) bad(`${what}: a date could not be read`
 const N = (v, max = 1e11) => { const n = Number(v); return Number.isFinite(n) && Math.abs(n) <= max ? n : 0; };
 const NN = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 function cleanRegister(b) {
+  const cutoff = '2026-12-01';
+  if (!Array.isArray(b.renovation)) bad('The uploaded workbook must include the Renovation Cost sheet.');
   const sales = Array.isArray(b.sales) ? b.sales : [], purch = Array.isArray(b.purch) ? b.purch : [], dips = Array.isArray(b.dips) ? b.dips : [], ref = Array.isArray(b.fifoRef) ? b.fifoRef : [];
+  const reno = cleanReno({ rows: b.renovation, warnings: b.renovationWarnings, sheetTotal: b.renovationTotal });
   if (sales.length > 60000 || purch.length > 10000 || dips.length > 10000 || ref.length > 5000) bad('The file is too big for one upload');
   return {
-    sales: sales.map((r) => ({ key: D(r.key, 'Daily sales'), shift: String(r.shift || '').slice(0, 20), fuel: fuelOf(r.fuel), lit: N(r.lit), amt: N(r.amt), exp: N(r.exp), credit: N(r.credit), owner: N(r.owner), comp: N(r.comp), cashcr: N(r.cashcr), oil: N(r.oil), racc: N(r.racc), rcash: N(r.rcash) })),
-    purch: purch.map((r) => ({ key: D(r.key, 'Fuel Purchase'), fuel: fuelOf(r.fuel), qty: N(r.qty), rate: N(r.rate, 1e7), cost: N(r.cost), paid: NN(r.paid), due: NN(r.due), supplier: String(r.supplier || '').slice(0, 80), invoice: String(r.invoice || '').slice(0, 60), remarks: String(r.remarks || '').slice(0, 400), opening: r.opening ? 1 : 0 })),
-    dips: dips.map((r) => ({ key: D(r.key, 'Estimated Dip Stock'), timing: String(r.timing || '').slice(0, 40), petrolDip: NN(r.petrolDip), petrolStock: NN(r.petrolStock), dieselDip: NN(r.dieselDip), dieselStock: NN(r.dieselStock) })),
-    ref: ref.map((r) => ({ key: D(r.key, 'FIFO Daily Summary'), pl: N(r.pl), pa: N(r.pa), pc: N(r.pc), dl: N(r.dl), da: N(r.da), dc: N(r.dc) })),
-    warnings: (Array.isArray(b.warnings) ? b.warnings : []).slice(0, 30).map((w) => String(w).slice(0, 300)),
+    sales: sales.map((r) => ({ key: D(r.key, 'Daily sales'), shift: String(r.shift || '').slice(0, 20), fuel: fuelOf(r.fuel), lit: N(r.lit), amt: N(r.amt), exp: N(r.exp), credit: N(r.credit), owner: N(r.owner), comp: N(r.comp), cashcr: N(r.cashcr), service_income: N(r.service_income), oil: N(r.oil), racc: N(r.racc), rcash: N(r.rcash) })).filter(r => r.key >= cutoff),
+    purch: purch.map((r) => ({ key: D(r.key, 'Fuel Purchase'), fuel: fuelOf(r.fuel), qty: N(r.qty), rate: N(r.rate, 1e7), cost: N(r.cost), paid: NN(r.paid), due: NN(r.due), supplier: String(r.supplier || '').slice(0, 80), invoice: String(r.invoice || '').slice(0, 60), remarks: String(r.remarks || '').slice(0, 400), opening: r.opening ? 1 : 0 })).filter(r => r.key >= cutoff),
+    dips: dips.map((r) => ({ key: D(r.key, 'Estimated Dip Stock'), timing: String(r.timing || '').slice(0, 40), petrolDip: NN(r.petrolDip), petrolStock: NN(r.petrolStock), dieselDip: NN(r.dieselDip), dieselStock: NN(r.dieselStock) })).filter(r => r.key >= cutoff),
+    ref: ref.map((r) => ({ key: D(r.key, 'FIFO Daily Summary'), pl: N(r.pl), pa: N(r.pa), pc: N(r.pc), dl: N(r.dl), da: N(r.da), dc: N(r.dc) })).filter(r => r.key >= cutoff),
+    renovation: reno.rows, renovationSheetTotal: reno.sheetTotal,
+    warnings: (Array.isArray(b.warnings) ? b.warnings : []).concat(reno.warnings || []).slice(0, 30).map((w) => String(w).slice(0, 300)),
     filename: String(b.filename || '').slice(0, 200),
   };
 }
@@ -123,13 +127,22 @@ async function webRowsOf(DB) {
 
 export async function registerPreview(env, b) {
   const x = cleanRegister(b), DB = env.DB;
-  const [cs, cp, cd, cf, ms, web] = await Promise.all([
+  const [cs, cp, cd, cf, ms, web, old] = await Promise.all([
     DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(lit),0) lit, COALESCE(SUM(amt),0) amt, MIN(dkey) a, MAX(dkey) b FROM sales WHERE src='excel'").first(),
     DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE src='excel'").first(),
     DB.prepare("SELECT COUNT(*) n FROM dips WHERE src='excel'").first(),
     DB.prepare('SELECT COUNT(*) n FROM fifo_ref').first(),
     DB.prepare("SELECT substr(dkey,1,7) m, COUNT(*) n, COALESCE(SUM(lit),0) lit, COALESCE(SUM(amt),0) amt FROM sales WHERE src='excel' GROUP BY m").all(),
     webRowsOf(DB),
+    DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM sales WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM purchases WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM dips WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM adjustments WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM fifo_ref WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM renovation WHERE dkey < '2026-12-01') +
+      (SELECT COUNT(*) FROM transactions WHERE tx_date < '2026-12-01') +
+      (SELECT COUNT(*) FROM bills WHERE period_start < '2026-12-01' OR bill_date < '2026-12-01') AS total`).first(),
   ]);
   const sum = (a, f) => r2(a.reduce((t, r) => t + f(r), 0));
   const keys = x.sales.map((r) => r.key).sort();
@@ -142,12 +155,12 @@ export async function registerPreview(env, b) {
       status: !c.n ? 'new' : !a.n ? 'removed' : (a.n === c.n && Math.abs(a.amt - c.amt) < 0.5 && Math.abs(a.lit - c.lit) < 0.05) ? 'match' : 'diff' };
   });
   return {
-    excel: { sales: x.sales.length, purchases: x.purch.length, dips: x.dips.length, fifo: x.ref.length, litres: sum(x.sales, (r) => r.lit), amount: sum(x.sales, (r) => r.amt),
+    excel: { sales: x.sales.length, purchases: x.purch.length, dips: x.dips.length, fifo: x.ref.length, renovation: x.renovation.length, renovation_total: sum(x.renovation, (r) => r.amount), litres: sum(x.sales, (r) => r.lit), amount: sum(x.sales, (r) => r.amt),
       purchased_litres: sum(x.purch.filter((p) => !p.opening), (r) => r.qty), purchase_cost: sum(x.purch.filter((p) => !p.opening), (r) => r.cost), from: keys[0] || null, to: keys[keys.length - 1] || null },
     cloud: { sales: cs.n, purchases: cp.n, dips: cd.n, fifo: cf.n, litres: r2(cs.lit), amount: r2(cs.amt), purchased_litres: r2(cp.qty), purchase_cost: r2(cp.cost), from: cs.a, to: cs.b },
     web_rows: { sales: web.s.length, purchases: web.p.length, dips: web.d.length },
     duplicates: { sales: findDup(web.s, x.sales, sKey).length, purchases: findDup(web.p, x.purch, pKey).length, dips: findDup(web.d, x.dips, dKey).length },
-    months, warnings: x.warnings,
+    months, cleanup: { before_cutoff: old.total || 0 }, warnings: x.warnings,
   };
 }
 
@@ -155,6 +168,16 @@ export async function registerApply(env, sess, b) {
   const x = cleanRegister(b), DB = env.DB;
   if (!x.sales.length) bad('The file has no Daily sales rows, so nothing was changed.');
   const st = [
+    // Carry pre-December credit-client balances forward, then remove their old ledger rows.
+    DB.prepare(`UPDATE clients SET opening_balance = ROUND(opening_balance + COALESCE((SELECT SUM(t.fuel_amount - t.payment) FROM transactions t WHERE t.client_id = clients.id AND t.tx_date < '2026-12-01'), 0), 2)
+      WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.client_id = clients.id AND t.tx_date < '2026-12-01')`),
+    DB.prepare("DELETE FROM transactions WHERE tx_date < '2026-12-01'"),
+    DB.prepare("DELETE FROM bills WHERE period_start < '2026-12-01' OR bill_date < '2026-12-01'"),
+    DB.prepare("DELETE FROM sales WHERE dkey < '2026-12-01'"),
+    DB.prepare("DELETE FROM purchases WHERE dkey < '2026-12-01'"),
+    DB.prepare("DELETE FROM dips WHERE dkey < '2026-12-01'"),
+    DB.prepare("DELETE FROM adjustments WHERE dkey < '2026-12-01'"),
+    DB.prepare("DELETE FROM renovation"),
     DB.prepare("DELETE FROM sales WHERE src = 'excel'"), DB.prepare("DELETE FROM purchases WHERE src = 'excel'"),
     DB.prepare("DELETE FROM dips WHERE src = 'excel'"), DB.prepare('DELETE FROM fifo_ref'),
   ];
@@ -168,13 +191,15 @@ export async function registerApply(env, sess, b) {
   const ins = (table, cols, rows, size) => {
     for (const part of chunk(rows, size)) st.push(DB.prepare(`INSERT INTO ${table} (${cols.map((c) => c[0]).join(',')}) SELECT ${cols.map((c) => c[1] === "'excel'" ? c[1] : `json_extract(value,'$.${c[1]}')`).join(',')} FROM json_each(?1)`).bind(JSON.stringify(part)));
   };
-  ins('sales', [['src', "'excel'"], ['dkey', 'key'], ['shift', 'shift'], ['fuel', 'fuel'], ['lit', 'lit'], ['amt', 'amt'], ['exp', 'exp'], ['credit', 'credit'], ['owner', 'owner'], ['comp', 'comp'], ['cashcr', 'cashcr'], ['oil', 'oil'], ['racc', 'racc'], ['rcash', 'rcash']], x.sales, 200);
+  ins('sales', [['src', "'excel'"], ['dkey', 'key'], ['shift', 'shift'], ['fuel', 'fuel'], ['lit', 'lit'], ['amt', 'amt'], ['exp', 'exp'], ['credit', 'credit'], ['owner', 'owner'], ['comp', 'comp'], ['cashcr', 'cashcr'], ['service_income', 'service_income'], ['oil', 'oil'], ['racc', 'racc'], ['rcash', 'rcash']], x.sales, 200);
   ins('purchases', [['src', "'excel'"], ['dkey', 'key'], ['fuel', 'fuel'], ['qty', 'qty'], ['rate', 'rate'], ['cost', 'cost'], ['paid', 'paid'], ['due', 'due'], ['supplier', 'supplier'], ['invoice', 'invoice'], ['remarks', 'remarks'], ['opening', 'opening']], x.purch, 120);
   ins('dips', [['src', "'excel'"], ['dkey', 'key'], ['timing', 'timing'], ['petrol_dip', 'petrolDip'], ['petrol_stock', 'petrolStock'], ['diesel_dip', 'dieselDip'], ['diesel_stock', 'dieselStock']], x.dips, 300);
   ins('fifo_ref', [['dkey', 'key'], ['pl', 'pl'], ['pa', 'pa'], ['pc', 'pc'], ['dl', 'dl'], ['da', 'da'], ['dc', 'dc']], x.ref, 300);
-  const summary = `sales ${x.sales.length}, purchases ${x.purch.length}, dips ${x.dips.length}, FIFO ref ${x.ref.length}` + (removed ? `, typed duplicates removed ${removed}` : '');
+  ins('renovation', [['dkey', 'key'], ['category', 'category'], ['amount', 'amount'], ['method', 'method'], ['remark', 'remark']], x.renovation, 250);
+  const summary = `sales ${x.sales.length}, purchases ${x.purch.length}, dips ${x.dips.length}, renovation ${x.renovation.length}, FIFO ref ${x.ref.length}; removed pre-Dec records` + (removed ? `, typed duplicates removed ${removed}` : '');
   const info = { ts: Math.floor(Date.now() / 1000), file: x.filename, user: sess.username, warnings: x.warnings };
-  st.push(DB.prepare("UPDATE settings SET v = ?1 WHERE k = 'register_info'").bind(JSON.stringify(info)), bump(DB),
+  st.push(DB.prepare("UPDATE settings SET v = ?1 WHERE k = 'register_info'").bind(JSON.stringify(info)),
+    DB.prepare("INSERT INTO settings (k, v) VALUES ('renovation_info', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify({ ts: info.ts, file: x.filename, warnings: x.warnings, sheetTotal: x.renovationSheetTotal })), bump(DB),
     DB.prepare("INSERT INTO sync_log (kind, username, filename, summary) VALUES ('register', ?1, ?2, ?3)").bind(sess.username, x.filename, summary));
   await DB.batch(st);      // everything or nothing
   await audit(env, sess.username, 'excel_sync_register', `${x.filename}: ${summary}`);
@@ -186,7 +211,7 @@ function cleanReno(b) {
   const rows = Array.isArray(b.rows) ? b.rows : [];
   if (rows.length > 20000) bad('Too many rows');
   return {
-    rows: rows.map((r) => ({ key: D(r.key, 'Renovation Cost'), category: String(r.category || 'Uncategorised').slice(0, 80), amount: N(r.amount), method: String(r.method || 'Not stated').slice(0, 60), remark: String(r.remark || '').slice(0, 300) })),
+    rows: rows.map((r) => ({ key: D(r.key, 'Renovation Cost'), category: String(r.category || 'Uncategorised').slice(0, 80), amount: N(r.amount), method: String(r.method || 'Not stated').slice(0, 60), remark: String(r.remark || '').slice(0, 300) })).filter(r => r.key >= '2026-12-01'),
     warnings: (Array.isArray(b.warnings) ? b.warnings : []).slice(0, 30).map((w) => String(w).slice(0, 300)),
     sheetTotal: NN(b.sheetTotal), filename: String(b.filename || '').slice(0, 200),
   };
