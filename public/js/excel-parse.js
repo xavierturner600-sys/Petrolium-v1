@@ -190,7 +190,7 @@ function parseRenovation(file) {
     rows.push({ id: line, key, category, amount: v, method, remark: ix.r >= 0 && r[ix.r] != null ? String(r[ix.r]).trim() : "" });
   });
   const total = rows.reduce((s, x) => s + x.amount, 0);
-  if (!excludedOld && sheetTotal != null && Math.abs(sheetTotal - total) > 0.5)
+  if (sheetTotal != null && Math.abs(sheetTotal - total) > 0.5)
     warnings.push("The rows add up to Rs " + Math.round(total).toLocaleString("en-IN") + " but the total cell in the sheet says Rs " + Math.round(sheetTotal).toLocaleString("en-IN") + ". Check for a row the app could not read.");
   return { rows, warnings, sheetTotal, sheet: name };
 }
