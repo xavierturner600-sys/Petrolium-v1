@@ -1,0 +1,1 @@
+ALTER TABLE sales ADD COLUMN service_income REAL NOT NULL DEFAULT 0;
