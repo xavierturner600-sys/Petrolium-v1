@@ -58,8 +58,12 @@ function status() {
 
 /* ============ numbers ============ */
 function stockOf(f, upto) {
-  const P = S.data.purch.filter(p => p.fuel === f), Sl = S.data.sales.filter(s => s.fuel === f && (!upto || s.key <= upto));
-  const open = sum(P.filter(p => p.opening), "qty"), bought = sum(P.filter(p => !p.opening && (!upto || p.key <= upto)), "qty"), sold = sum(Sl, "lit");
+  const openingDip = S.data.dips.find(d => d.key === "2026-12-01" && /morning/i.test(d.timing || "") && d[dipKey(f)] != null);
+  const useDipOpening = !!openingDip && (!upto || upto >= openingDip.key);
+  const P = S.data.purch.filter(p => p.fuel === f && (!useDipOpening || p.key >= openingDip.key));
+  const Sl = S.data.sales.filter(s => s.fuel === f && (!useDipOpening || s.key >= openingDip.key) && (!upto || s.key <= upto));
+  const open = useDipOpening ? openingDip[dipKey(f)] : sum(P.filter(p => p.opening), "qty");
+  const bought = sum(P.filter(p => !p.opening && (!upto || p.key <= upto)), "qty"), sold = sum(Sl, "lit");
   const days = {}; Sl.forEach(s => days[s.key] = (days[s.key] || 0) + s.lit);
   const last = Object.keys(days).sort().slice(-7), avg = last.length ? last.reduce((a, k) => a + days[k], 0) / last.length : 0;
   return { open, bought, sold, left: open + bought - sold, avg };
@@ -129,17 +133,17 @@ function tankCard(f) {
   const days = book.avg > 0 && litres > 0 ? litres / book.avg : null;
   let info;
   if (dip) {
-    const bk = stockOf(f, dip.key).left, age = daysBetween(dip.key, todayKey());
+    const age = daysBetween(dip.key, todayKey());
     const sold = sum(S.data.sales.filter(s => s.fuel === f && s.key > dip.key), "lit");
     const when = age <= 0 ? "today" : age === 1 ? "yesterday" : age + " days ago";
     info = '<div class="dipline"><span>Dip taken <b>' + fmtShort(dip.key) + (dip.timing ? " · " + esc(dip.timing) : "") + '</b> <span class="' + (age >= 2 ? "var neg" : "muted") + '">(' + when + (age >= 2 ? " – time to update" : "") + ")</span></span>" +
-      "<span>Book stock then <b>" + lt(bk) + "</b></span>" + gapHtml(litres - bk) + '<span class="muted">dip minus book</span>' + (sold > 0 ? '<span class="muted">Sold since: <b>' + lt(sold) + "</b></span>" : "") +
+      (sold > 0 ? '<span class="muted">Sold since: <b>' + lt(sold) + "</b></span>" : "") +
       '<span class="grow"></span>' + (canDip() ? '<button class="chip-btn sm" data-act="add-dip">Update dip</button>' : "") + '</div>';
   } else info = '<div class="dipline"><span class="muted">No dip estimate yet, so this shows book stock.</span><span class="grow"></span>' + (canDip() ? '<button class="chip-btn sm" data-act="add-dip">Add dip</button>' : "") + '</div>';
   const warn = litres < 0 ? '<span class="var neg">Stock is negative – check entries</span>' : frac > 1 ? '<span class="var pos">Above the capacity you set</span>' : "";
   return '<article class="card tank span-6" data-card><header class="card__head"><h2 class="card__title"><i class="sw sw--' + k + '"></i>' + f + '</h2><span class="badge ' + lvl[0] + '">' + Math.round(pct) + "% · " + lvl[1] + "</span></header>" +
     '<p class="big">' + cnt(litres) + "<small>" + (dip ? "litres from dip estimate" : "litres (book stock)") + "</small></p>" + tankSVG(f, frac) +
-    '<div class="tank__foot">' + (dip ? "<span>Book stock now <b>" + lt(book.left) + "</b></span>" : "") + "<span>Opening <b>" + lt(book.open) + "</b></span><span>Purchased <b>" + lt(book.bought) + "</b></span><span>Sold <b>" + lt(book.sold) + "</b></span>" +
+    '<div class="tank__foot">' + "<span>Opening <b>" + lt(book.open) + "</b></span><span>Purchased <b>" + lt(book.bought) + "</b></span><span>Sold <b>" + lt(book.sold) + "</b></span>" +
     (days != null ? "<span>≈ <b>" + days.toFixed(1) + " days</b> left at " + lt(book.avg) + "/day</span>" : "") + "<span>Capacity <b>" + lt(c) + "</b></span>" + warn + "</div>" + info + "</article>";
 }
 function chartCard(Sl) {
