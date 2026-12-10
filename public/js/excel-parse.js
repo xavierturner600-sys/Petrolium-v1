@@ -172,7 +172,7 @@ function parseRenovation(file) {
   const head = a[h].map(norm), col = (...n) => { for (const x of n) { const i = head.findIndex(c => c === x || c.includes(x)); if (i >= 0) return i; } return -1; };
   const ix = { d: col("date"), c: col("category"), a: col("amount"), m: col("payment method", "method", "payment"), r: col("remark") };
   const warnings = [], rows = [], canon = new Map();
-  let sheetTotal = null, excludedOld = 0;
+  let sheetTotal = null;
   a.slice(h + 1).forEach((r, n) => {
     if (!r || r.every(c => c == null || c === "")) return;
     const line = h + n + 2, key = toKey(r[ix.d]), v = amt(r[ix.a]);
@@ -183,7 +183,6 @@ function parseRenovation(file) {
       return;
     }
     if (v == null) { if (others) warnings.push("Renovation Cost, row " + line + ": amount is missing or not a number"); return; }
-    if (key < CUTOFF) { excludedOld++; return; }
     const raw = ix.c >= 0 && r[ix.c] != null ? String(r[ix.c]).trim().replace(/\s+/g, " ") : "";
     let category = "Uncategorised";
     if (raw) { const k = raw.toLowerCase(); if (!canon.has(k)) canon.set(k, raw.charAt(0).toUpperCase() + raw.slice(1)); category = canon.get(k); }
@@ -191,7 +190,6 @@ function parseRenovation(file) {
     rows.push({ id: line, key, category, amount: v, method, remark: ix.r >= 0 && r[ix.r] != null ? String(r[ix.r]).trim() : "" });
   });
   const total = rows.reduce((s, x) => s + x.amount, 0);
-  if (excludedOld) warnings.push(excludedOld + " Renovation Cost rows dated before 1 Dec 2026 were excluded.");
   if (!excludedOld && sheetTotal != null && Math.abs(sheetTotal - total) > 0.5)
     warnings.push("The rows add up to Rs " + Math.round(total).toLocaleString("en-IN") + " but the total cell in the sheet says Rs " + Math.round(sheetTotal).toLocaleString("en-IN") + ". Check for a row the app could not read.");
   return { rows, warnings, sheetTotal, sheet: name };
