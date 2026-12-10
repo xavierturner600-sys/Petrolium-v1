@@ -343,7 +343,7 @@ function dipValueCard(P) {
     '<section class="dv"><h3 class="subhead"><i class="sw sw--' + v.fuel.toLowerCase() + '"></i>' + v.fuel + " · dip " + fmtShort(v.key) + (v.timing ? " · " + esc(v.timing) : "") + "</h3>" +
     kv("Stock in tank (dip)", lt(v.litres)) + kv("Cost of that stock (newest lots first)", rs(v.cost) + ' <span class="muted">@ ' + v.avgRate.toFixed(2) + "</span>") +
     kv("Latest pump rate", v.saleRate ? v.saleRate.toFixed(2) + " / L" : "–") + kv("Estimated sale value", rs(v.saleValue)) + kv("Estimated profit when sold", pv(v.profit)) +
-    kv("Book stock then · gap", lt(v.book) + " · " + gapHtml(v.gap)) + '<p class="muted small">' + v.lots.map(l => fmtN(l.litres) + " L @ " + l.rate.toFixed(2) + (l.date ? " (" + fmtShort(l.date) + ")" : "")).join("; ") + "</p></section>").join("") + "</article>";
+    '<p class="muted small">' + v.lots.map(l => fmtN(l.litres) + " L @ " + l.rate.toFixed(2) + (l.date ? " (" + fmtShort(l.date) + ")" : "")).join("; ") + "</p></section>").join("") + "</article>";
 }
 function vProfit() {
   const P = S.profit; if (!P) return '<h1 class="view__title" data-split>Profit</h1><div class="empty">Loading…</div>';
