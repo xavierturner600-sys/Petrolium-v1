@@ -17,3 +17,10 @@ migrations_dir = "migrations"
 [vars]
 TZ_OFFSET_HOURS = "5"           # Pakistan time
 PBKDF2_ITER = "100000"          # password hashing cost (Cloudflare's maximum)
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
