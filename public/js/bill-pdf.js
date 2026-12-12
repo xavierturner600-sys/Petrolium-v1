@@ -16,6 +16,7 @@
   const dLong = (d) => `${d.slice(8, 10)}-${MON[+d.slice(5, 7) - 1]}-${d.slice(0, 4)}`;       // 20-Nov-2026
   const dBill = (d) => `${d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;        // 03 Dec 2026
   const dShort = (d) => `${d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}`;                        // 20 Nov
+  const fmtBalance = (v) => Math.round(Number(v) || 0).toLocaleString("en-US");
   const fmtOf = (u) => (/^data:image\/jpe?g/i.test(u) ? 'JPEG' : 'PNG');
 
   function decorate(doc, imgs) {
@@ -71,7 +72,7 @@
     doc.setFillColor(...LIGHT); doc.setDrawColor(...NAVY); doc.setLineWidth(0.35); doc.rect(12, 68, 186, 15, 'FD');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...NAVY); doc.text('NET OUTSTANDING BALANCE', 22, 74.5);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED); doc.text('Amount Due for Settlement', 22, 79);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...NAVY); doc.text(`Rs. ${fmt(snap.closing_balance)}`, 188, 78.5, { align: 'right' });
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...NAVY); doc.text(`Rs. ${fmtBalance(snap.closing_balance)}`, 188, 78.5, { align: 'right' });
 
     // ----- ledger table -----
     const cell = (content, styles, extra) => Object.assign({ content, styles: styles || {} }, extra || {});
@@ -79,20 +80,20 @@
       cell('\u2014', { textColor: PREV, halign: 'center' }),
       cell('Previous Balance', { textColor: PREV, fontStyle: 'bold' }),
       cell(''), cell(''),
-      cell(fmt(snap.previous_balance), { textColor: PREV, fontStyle: 'bold', halign: 'right' }),
+      cell(fmtBalance(snap.previous_balance), { textColor: PREV, fontStyle: 'bold', halign: 'right' }),
     ]];
     snap.rows.forEach((r, i) => {
       const z = i % 2 === 1 ? { fillColor: ZEBRA } : {};
       body.push([
         cell(dLong(r.d), { ...z, halign: 'center' }), cell(r.t, z),
         cell(r.f > 0 ? fmt(r.f) : '0', { ...z, halign: 'right' }), cell(r.p > 0 ? fmt(r.p) : '0', { ...z, halign: 'right' }),
-        cell(fmt(r.bal), { ...z, halign: 'right' }),
+        cell(fmtBalance(r.bal), { ...z, halign: 'right' }),
       ]);
     });
     const tot = { fontStyle: 'bold', textColor: NAVY, fillColor: SOFT, halign: 'right' };
     body.push([cell(`Total (${periodStr})`, { ...tot, halign: 'left' }, { colSpan: 2 }), cell(fmt(snap.total_fuel), tot), cell(fmt(snap.total_payments), tot), cell('', tot)]);
     const due = { fontStyle: 'bold', fontSize: 9.5, textColor: NAVY, fillColor: LIGHT };
-    body.push([cell('TOTAL UNPAID AMOUNT DUE', { ...due, halign: 'left' }, { colSpan: 4 }), cell(`Rs. ${fmt(snap.closing_balance)}`, { ...due, halign: 'right' })]);
+    body.push([cell('TOTAL UNPAID AMOUNT DUE', { ...due, halign: 'left' }, { colSpan: 4 }), cell(`Rs. ${fmtBalance(snap.closing_balance)}`, { ...due, halign: 'right' })]);
 
     let endY = 88;
     runAuto(doc, {
