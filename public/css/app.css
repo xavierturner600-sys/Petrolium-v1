@@ -886,3 +886,21 @@ body:not(.login-page) .top{isolation:isolate}
   body:not(.login-page) .bento{gap:12px}
 }
 
+
+
+/* Circular theme reveal: expand from the theme-toggle button across the page. */
+@keyframes theme-circle-reveal{
+  from{clip-path:circle(0 at var(--theme-x,50vw) var(--theme-y,50vh))}
+  to{clip-path:circle(150vmax at var(--theme-x,50vw) var(--theme-y,50vh))}
+}
+::view-transition-old(root){
+  animation:none;
+  z-index:1;
+}
+::view-transition-new(root){
+  z-index:2;
+  animation:theme-circle-reveal .82s cubic-bezier(.22,.61,.36,1) both;
+}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}
