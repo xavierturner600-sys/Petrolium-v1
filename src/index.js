@@ -123,7 +123,7 @@ async function apiRoute(req, env, url) {
       viewer: ['overview','sales','purchases','profit','renovation','dips','credit','clients','history','account'],
       dip: ['dips','entry','account']
     };
-    const canView = (view) => view === 'account' || admin || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
+    const canView = (view) => view === 'account' || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
     const requireView = (view) => { if (!canView(view)) bad('This section is disabled for your account', 403); };
 
     if (path === 'me/preferences' && method === 'PUT') {
@@ -237,12 +237,14 @@ async function apiRoute(req, env, url) {
         const name = decodeURIComponent(parts[1]);
         const u = await DB.prepare('SELECT id, username, role FROM users WHERE username = ?1').bind(name).first();
         if (!u) bad('User not found', 404);
-        if (u.role === 'admin') bad('Admin accounts always retain full access');
         if (method === 'PUT') {
           const b = await body(), allowed = ROLE_VIEWS_API[u.role] || [], permissions = {};
-          for (const view of allowed) permissions[view] = !(b.permissions && b.permissions[view] === false);
-          await DB.batch([DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(u.id, JSON.stringify(permissions)), DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(u.id)]);
-          await audit(env, sess.username, 'user_permissions_updated', u.username + ': ' + Object.entries(permissions).filter(([,v]) => !v).map(([k]) => k).join(', '));
+          for (const view of allowed) permissions[view] = view === 'account' || !(b.permissions && b.permissions[view] === false);
+          const statements = [DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(u.id, JSON.stringify(permissions))];
+          if (u.id === sess.id) statements.push(DB.prepare('DELETE FROM sessions WHERE user_id = ?1 AND token_hash != ?2').bind(u.id, sess.th));
+          else statements.push(DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(u.id));
+          await DB.batch(statements);
+          await audit(env, sess.username, 'user_permissions_updated', u.username + ': ' + Object.entries(permissions).filter(([k,v]) => k !== 'account' && !v).map(([k]) => k).join(', '));
           return json({ ok: true, permissions });
         }
         if (read) {
