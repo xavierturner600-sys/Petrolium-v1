@@ -215,18 +215,19 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
         name: str(c?.name, 120, 'Client name'),
         balance: num(c?.balance, 'Closing balance', { min: -1e9, max: 1e9 }),
       }));
+      const nameKey = (value) => value.trim().replace(/\\s+/g, ' ').toLowerCase();
       const names = new Set();
       for (const c of incoming) {
-        const key = c.name.toLowerCase();
+        const key = nameKey(c.name);
         if (names.has(key)) bad('Duplicate client name in summary: ' + c.name);
         names.add(key);
       }
       const existing = (await DB.prepare(`SELECT c.id, c.name, COALESCE(SUM(t.fuel_amount),0) fuel, COALESCE(SUM(t.payment),0) pay
         FROM clients c LEFT JOIN transactions t ON t.client_id = c.id GROUP BY c.id`).all()).results;
-      const byName = new Map(existing.map((c) => [c.name.toLowerCase(), c]));
+      const byName = new Map(existing.map((c) => [nameKey(c.name), c]));
       const keep = [];
       for (const c of incoming) {
-        const old = byName.get(c.name.toLowerCase());
+        const old = byName.get(nameKey(c.name));
         if (old) {
           const opening = r2(c.balance - (old.fuel - old.pay));
           await DB.prepare('UPDATE clients SET opening_balance = ?2, active = 1 WHERE id = ?1').bind(old.id, opening).run();
