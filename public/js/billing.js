@@ -3,7 +3,8 @@
    Uses the helpers of app.js (api, table helpers, toast, S, views ...). */
 (function () {
   const nf2 = v => { v = Number(v) || 0; return Math.abs(v - Math.round(v)) < 0.01 ? Math.round(v).toLocaleString("en-IN") : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  const bal = v => '<span class="var ' + (v > 0 ? "neg" : v < 0 ? "pos" : "") + '">Rs ' + nf2(v) + "</span>";
+  const nf0 = v => Math.round(Number(v) || 0).toLocaleString("en-IN");
+  const bal = v => '<span class="var ' + (v > 0 ? "neg" : v < 0 ? "pos" : "") + '">Rs ' + nf0(v) + "</span>";
   const dd = k => k ? fmtD(k) : "–";
   const CL = { list: [] };
   const title = t => '<h1 class="view__title" data-split>' + t + "</h1>";
@@ -45,7 +46,7 @@
     if (S.clientId) return clientDetail(S.clientId);
     CL.list = (await api("/api/clients")).clients.filter(c => !isPlaceholder(c));
     const balanceTotal = CL.list.reduce((a, c) => a + Number(c.balance || 0), 0);
-    return title("Clients") + '<dl class="stats pstats">' + stat("Active clients", cnt(CL.list.length)) + stat("Total balance", cnt(balanceTotal), 1) + "</dl>" +
+    return title("Clients") + '<dl class="stats pstats">' + stat("Active clients", cnt(CL.list.length)) + stat("Total balance", nf0(balanceTotal), 1) + "</dl>" +
       '<article class="card" data-card><div class="reno-tools"><input class="search" id="clQ" type="search" placeholder="Search client or phone" maxlength="60"></div><div id="clList">' + clientTable(clientRows(CL.list, "")) + "</div></article>" +
       (isAdmin() ? '<article class="card" data-card style="margin-top:18px"><header class="card__head"><h2 class="card__title">Add a new client</h2></header><form class="form" id="addClient" novalidate>' + fld("name", "Client name", { type: "text", max: 120, req: 1 }) +
         fld("phone", "Phone (WhatsApp, e.g. 923001234567)", { type: "text", max: 20 }) + '<label class="field">Opening balance (Rs)<input name="opening_balance" type="number" step="0.01" value="0"></label><div class="form__foot"><button class="dark-btn" type="submit">Add client</button><span class="form__err" id="acErr" role="alert"></span></div></form></article>' : "");
@@ -60,7 +61,7 @@
       '<div class="toolbar">' + (wa ? '<a class="chip-btn" target="_blank" rel="noopener" href="https://wa.me/' + wa + "?text=" + encodeURIComponent(msg) + '">Send balance on WhatsApp</a>' : "") + (isAdmin() ? '<button class="dark-btn" data-act="cl-bill" data-id="' + c.id + '">Generate bill</button>' : "") +
       '<span class="muted">Opening balance ' + rs(c.opening_balance) + " · " + tx.length + " entries</span></div>" +
       '<article class="card" data-card><header class="card__head"><h2 class="card__title">Ledger</h2></header>' +
-      tbl([{ h: "Date", l: 1, f: r => dd(r.tx_date) }, { h: "Description", l: 1, wrap: 1, f: r => esc(r.description) }, { h: "Fuel (Rs)", f: r => nf2(r.fuel_amount) }, { h: "Payment (Rs)", f: r => nf2(r.payment) }, { h: "Balance (Rs)", f: r => "<b>" + nf2(r.bal) + "</b>" },
+      tbl([{ h: "Date", l: 1, f: r => dd(r.tx_date) }, { h: "Description", l: 1, wrap: 1, f: r => esc(r.description) }, { h: "Fuel (Rs)", f: r => nf2(r.fuel_amount) }, { h: "Payment (Rs)", f: r => nf2(r.payment) }, { h: "Balance (Rs)", f: r => "<b>" + nf0(r.bal) + "</b>" },
         { h: "Source", l: 1, f: r => '<span class="tag ' + (r.source === "app" ? "web" : "") + '">' + (r.source === "app" ? "Added here" : "Excel") + "</span>" }, { h: "", f: r => isAdmin() && r.source === "app" ? '<button class="x-btn" data-deltx="' + r.id + '">Delete</button>' : "" }], led, { empty: "No entries yet." }) + "</article>" +
       (isAdmin() ? '<article class="card" data-card style="margin-top:18px"><header class="card__head"><h2 class="card__title">Edit client</h2></header><form class="form" id="editClient" data-id="' + c.id + '" novalidate>' + fld("name", "Name", { type: "text", max: 120, val: c.name, req: 1 }) + fld("phone", "Phone", { type: "text", max: 20, val: c.phone }) +
         '<label class="field">Opening balance (Rs)<input name="opening_balance" type="number" step="0.01" value="' + c.opening_balance + '"></label>' + sel("active", "Status", '<option value="1">Active</option><option value="0">Hidden (inactive)</option>') + '<div class="form__foot"><button class="dark-btn" type="submit">Save</button><span class="form__err" id="ecErr" role="alert"></span></div></form></article>' : "");
@@ -88,7 +89,7 @@
     const tx = d.transactions, last = d.last_bill;
     let start = last ? addDays(last.period_end, 1) : (tx[0] ? tx[0].tx_date : todayKey()); const end = tx.length ? tx[tx.length - 1].tx_date : todayKey(); if (start > end) start = end;
     return title("Generate bill") + '<article class="card" data-card><form class="form" id="billForm">' + sel("bc", "Client", clientOpts(CL.list, id)) + "</form></article>" +
-      '<dl class="stats pstats" style="margin-top:18px">' + stat("Last bill sent till", '<span style="font-size:.55em">' + (last ? dd(last.period_end) : "Never billed") + "</span>") + stat("Last billed balance", last ? cnt(last.closing_balance) : "0", 1) + stat("Current balance", bal(d.client.balance)) + "</dl>" +
+      '<dl class="stats pstats" style="margin-top:18px">' + stat("Last bill sent till", '<span style="font-size:.55em">' + (last ? dd(last.period_end) : "Never billed") + "</span>") + stat("Last billed balance", last ? nf0(last.closing_balance) : "0", 1) + stat("Current balance", bal(d.client.balance)) + "</dl>" +
       '<article class="card" data-card><form class="form" id="billOpts"><label class="field">Period start<input id="bs" type="date" value="' + start + '"></label><label class="field">Period end<input id="be" type="date" value="' + end + '"></label>' +
       '<label class="field">Bill date (printed)<input id="bd" type="date" value="' + todayKey() + '"></label><label class="field">Previous balance<input id="bp" type="number" step="0.01"><span class="field__hint">Worked out automatically. Change only if it was settled outside the system.</span></label></form>' +
       '<p id="bsum" style="margin:14px 0 4px;font-weight:600"></p><div id="bt"></div><div class="toolbar" style="margin-top:14px"><button class="dark-btn" id="bg">Generate official PDF bill</button></div><div id="bout"></div></article>';
@@ -97,7 +98,7 @@
   function billPreview() {
     const s = $("#bs").value, e = $("#be").value, prev = Number($("#bp").value || 0); let run = prev, f = 0, p = 0; const rows = [];
     for (const t of B.d.transactions) if (t.tx_date >= s && t.tx_date <= e) { run = Math.round((run + t.fuel_amount - t.payment) * 100) / 100; f += t.fuel_amount; p += t.payment; rows.push({ d: t.tx_date, t: t.description, f: t.fuel_amount, p: t.payment, bal: run }); }
-    $("#bsum").innerHTML = "Previous <b>" + rs(prev) + "</b> + fuel <b>" + rs(f) + "</b> − payments <b>" + rs(p) + "</b> = net due <b>" + rs(run) + "</b>";
+    $("#bsum").innerHTML = "Previous <b>" + nf0(prev) + "</b> + fuel <b>" + rs(f) + "</b> − payments <b>" + rs(p) + "</b> = net due <b>" + nf0(run) + "</b>";
     $("#bt").innerHTML = tbl([{ h: "Date", l: 1, f: r => dd(r.d) }, { h: "Description", l: 1, wrap: 1, f: r => esc(r.t) }, { h: "Fuel", f: r => nf2(r.f) }, { h: "Payment", f: r => nf2(r.p) }, { h: "Balance", f: r => nf2(r.bal) }], rows, { empty: "No entries in this period. You can still generate a balance-reminder bill." });
   }
   wires.bill = () => { if (!$("#bs")) return; $("#bp").value = calcPrev(); billPreview(); };
