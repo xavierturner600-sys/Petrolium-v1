@@ -102,7 +102,6 @@ function parseWorkbook(file) {
 
   // "Estimated Dip Stock": typed by hand — Date, Dip Timing, Petrol Dip, Petrol Stock, Diesel Dip, Diesel Stock
   const dips = [], warnings = [];
-  if (findSheet(wb, "oil", "purchase")) warnings.push("The Oil Purchase sheet is present but is not imported; the site does not yet have a separate oil-purchase ledger.");
   if (dSheet) {
     const a = XLSX.utils.sheet_to_json(dSheet, { header: 1, raw: true, defval: null });
     const h = a.findIndex(r => r && r.some(x => norm(x) === "date"));
