@@ -22,7 +22,7 @@ const BILLING = new Set(["credit", "clients", "creditentry", "bill", "history", 
 const wires = {};   // view name -> function(host) that attaches events after the page is drawn (filled by billing.js / excel-ui.js)
 const ROLE_NAME = { admin: "Admin", viewer: "Viewer", dip: "Dip entry" };
 const VIEW_LABELS = { overview:"Overview", sales:"Sales", purchases:"Purchases", profit:"Profit", renovation:"Renovation", dips:"Dip stock", entry:"Add entry", credit:"Credit overview", clients:"Clients", creditentry:"Credit entry", bill:"Generate bill", history:"Bill history", regsync:"Daily sale register", clisync:"Credit clients", users:"Users", activity:"Activity log", account:"My account" };
-const visibleViews = () => (ROLE_VIEWS[S.me.role] || []).filter(v => v === "account" || isAdmin() || S.me.permissions?.[v] !== false);
+const visibleViews = () => (ROLE_VIEWS[S.me.role] || []).filter(v => v === "account" || S.me.permissions?.[v] !== false);
 const isAdmin = () => S.me.role === "admin", canDip = () => S.me.role === "admin" || S.me.role === "dip";
 const canDel = r => r.src === "web" && (S.me.role === "admin" || (S.me.role === "dip" && r.type === "dip"));
 const S = { clientId: null, data: null, me: null, view: "overview", range: { from: "", to: "", q: "all" }, mode: "daily", showAll: false, tab: "sale", ver: "", checked: null, profit: null, basis: "books" };
