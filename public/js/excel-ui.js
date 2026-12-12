@@ -127,8 +127,7 @@
         if (!name) continue;
         const raw = row[bi];
         if (raw == null || raw === "" || !Number.isFinite(numv(raw))) continue;
-        // The workbook's Clients Summary displays balances as whole rupees
-        // (Rs #,##0). Use that displayed amount as the authoritative balance.
+        // Keep the raw summary balance as the authoritative closing balance.
         if (/^client\s+\d+$/i.test(name) && numv(raw) === 0) continue;
         summaryBalances.set(norm(name), Math.round(numv(raw) * 100) / 100);
       }
