@@ -165,7 +165,7 @@ async function apiRoute(req, env, url) {
       : parts[0] === 'transactions' ? 'creditentry'
       : parts[0] === 'bills' ? (method === 'POST' ? 'bill' : 'history')
       : path === 'entries' || parts[0] === 'entries' ? 'entry' : null;
-    if (!admin && viewForPath) requireView(viewForPath);
+    if (viewForPath) requireView(viewForPath);
     // /api/data is the shared read source for dashboard widgets; individual section routes are gated below.
 
 
