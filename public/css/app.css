@@ -904,3 +904,39 @@ body:not(.login-page) .top{isolation:isolate}
 @media(prefers-reduced-motion:reduce){
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+
+
+/* Mobile navigation: make the active section unmistakable with a green underline. */
+@media(max-width:640px){
+  body:not(.login-page) .tabs{padding-bottom:8px!important}
+  body:not(.login-page) .tab{
+    position:relative;
+    transition:color .22s ease,background-color .22s ease,transform .22s ease;
+  }
+  body:not(.login-page) .tab.is-active{
+    color:#176b38!important;
+    background:rgba(65,178,105,.13)!important;
+    box-shadow:inset 0 0 0 1px rgba(49,157,88,.20);
+  }
+  :root[data-theme="dark"] body:not(.login-page) .tab.is-active{
+    color:#a9f2bd!important;
+    background:rgba(74,205,119,.16)!important;
+  }
+  body:not(.login-page) .tab.is-active::after{
+    content:"";
+    position:absolute;
+    left:10px;
+    right:10px;
+    bottom:2px;
+    height:3px;
+    border-radius:4px;
+    background:linear-gradient(90deg,#35a85d,#79df96);
+    box-shadow:0 0 8px rgba(54,190,99,.38);
+    transform-origin:left;
+    animation:mobile-tab-underline .32s cubic-bezier(.22,.61,.36,1) both;
+  }
+}
+@keyframes mobile-tab-underline{
+  from{transform:scaleX(.12);opacity:.35}
+  to{transform:scaleX(1);opacity:1}
+}
