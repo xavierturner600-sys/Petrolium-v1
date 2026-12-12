@@ -207,6 +207,41 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
       for (const [lk, rec] of dbBy) if (!seen.has(lk) && rec.active) summary.push({ client: rec.name, excel_balance: null, cloud_balance: rec.balance, difference: null, to_add: 0, only_cloud: 0, status: 'missing' });
       return json({ summary, details });
     }
+    if (path === 'sync/apply-summary' && method === 'POST') {
+      if (sess.role !== 'admin') bad('Admin access required', 403);
+      const b = await body();
+      if (!Array.isArray(b.clients) || !b.clients.length || b.clients.length > 500) bad('Invalid client summary');
+      const incoming = b.clients.map((c) => ({
+        name: str(c?.name, 120, 'Client name'),
+        balance: num(c?.balance, 'Closing balance', { min: -1e9, max: 1e9 }),
+      }));
+      const names = new Set();
+      for (const c of incoming) {
+        const key = c.name.toLowerCase();
+        if (names.has(key)) bad('Duplicate client name in summary: ' + c.name);
+        names.add(key);
+      }
+      const existing = (await DB.prepare(`SELECT c.id, c.name, COALESCE(SUM(t.fuel_amount),0) fuel, COALESCE(SUM(t.payment),0) pay
+        FROM clients c LEFT JOIN transactions t ON t.client_id = c.id GROUP BY c.id`).all()).results;
+      const byName = new Map(existing.map((c) => [c.name.toLowerCase(), c]));
+      const keep = [];
+      for (const c of incoming) {
+        const old = byName.get(c.name.toLowerCase());
+        if (old) {
+          const opening = r2(c.balance - (old.fuel - old.pay));
+          await DB.prepare('UPDATE clients SET opening_balance = ?2, active = 1 WHERE id = ?1').bind(old.id, opening).run();
+          keep.push(old.id);
+        } else {
+          const res = await DB.prepare('INSERT INTO clients (name, opening_balance, active) VALUES (?1, ?2, 1)').bind(c.name, c.balance).run();
+          keep.push(res.meta.last_row_id);
+        }
+      }
+      await DB.prepare('UPDATE clients SET active = CASE WHEN id IN (SELECT value FROM json_each(?1)) THEN 1 ELSE 0 END')
+        .bind(JSON.stringify(keep)).run();
+      await audit(env, sess.username, 'client_summary_applied', `${incoming.length} closing balances; transaction and bill history preserved`);
+      return json({ ok: true, updated: incoming.length, active: keep.length });
+    }
+
     if (path === 'sync/apply-client' && method === 'POST') {
       const b = await body();
       const c = clean(b.client);
