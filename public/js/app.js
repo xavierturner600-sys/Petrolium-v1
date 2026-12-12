@@ -208,11 +208,11 @@ function vPurchases() {
 }
 function vDips() {
   const rows = S.data.dips.slice().reverse();
-  const side = (f, r) => { const st = r[dipKey(f)], dp = r[f.toLowerCase() + "Dip"]; return [dp == null ? "–" : String(+dp.toFixed(2)), st == null ? "–" : fmtN(st), st == null ? "–" : fmtN(stockOf(f, r.key).left), st == null ? "–" : gapHtml(st - stockOf(f, r.key).left)]; };
+  const side = (f, r) => { const st = r[dipKey(f)], dp = r[f.toLowerCase() + "Dip"]; return [dp == null ? "–" : String(+dp.toFixed(2)), st == null ? "–" : fmtN(st), st == null ? "–" : fmtN(stockOf(f, r.key).left)]; };
   const cols = [{ h: "Date", l: 1, f: r => fmtD(r.key) }, { h: "Timing", l: 1, f: r => esc(r.timing || "–") }];
-  ["Petrol", "Diesel"].forEach(f => [["dip", 0], ["dip stock L", 1], ["book L", 2], ["gap", 3]].forEach(([n, i]) => cols.push({ h: f + " " + n, f: r => side(f, r)[i] })));
+  ["Petrol", "Diesel"].forEach(f => [["dip", 0], ["dip stock L", 1], ["book L", 2]].forEach(([n, i]) => cols.push({ h: f + " " + n, f: r => side(f, r)[i] })));
   cols.push({ h: "Source", l: 1, f: srcTag }, { h: "", f: delBtn });
-  return '<h1 class="view__title" data-split>Dip stock</h1><div class="toolbar">' + (canDip() ? '<button class="dark-btn" data-act="add-dip"><svg class="ico"><use href="#i-plus"/></svg>Add dip reading</button>' : "") + '<span class="muted">Gap = dip stock minus book stock at the end of that day. A negative gap means less fuel in the tank than the books say.</span></div><div class="card" data-card>' +
+  return '<h1 class="view__title" data-split>Dip stock</h1><div class="toolbar">' + (canDip() ? '<button class="dark-btn" data-act="add-dip"><svg class="ico"><use href="#i-plus"/></svg>Add dip reading</button>' : "") + '</div><div class="card" data-card>' +
     (rows.length ? table(cols, rows) : '<div class="empty">No dip readings yet. Use Add dip reading, or upload your Daily Sale Register Excel.</div>') + "</div>";
 }
 const fld = (n, l, o = {}) => '<label class="field">' + l + (o.sel ? '<select name="' + n + '">' + o.sel.map(x => "<option" + (x === o.val ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : '<input name="' + n + '" type="' + (o.type || "number") + '" ' + (o.type === "text" || o.type === "date" ? "" : 'inputmode="decimal" step="any" min="0" ') + (o.val != null ? 'value="' + esc(o.val) + '" ' : "") + (o.ph ? 'placeholder="' + o.ph + '" ' : "") + (o.max ? 'maxlength="' + o.max + '" ' : "") + (o.req ? "required" : "") + ">") + (o.hint ? '<span class="field__hint">' + o.hint + "</span>" : "") + "</label>";
