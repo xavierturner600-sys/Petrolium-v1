@@ -44,8 +44,8 @@
   views.clients = async () => {
     if (S.clientId) return clientDetail(S.clientId);
     CL.list = (await api("/api/clients")).clients.filter(c => !isPlaceholder(c));
-    const owe = CL.list.filter(c => c.balance > 0);
-    return title("Clients") + '<dl class="stats pstats">' + stat("Clients", cnt(CL.list.length)) + stat("Outstanding", cnt(owe.reduce((a, c) => a + c.balance, 0)), 1) + "</dl>" +
+    const balanceTotal = CL.list.reduce((a, c) => a + Number(c.balance || 0), 0);
+    return title("Clients") + '<dl class="stats pstats">' + stat("Active clients", cnt(CL.list.length)) + stat("Total balance", cnt(balanceTotal), 1) + "</dl>" +
       '<article class="card" data-card><div class="reno-tools"><input class="search" id="clQ" type="search" placeholder="Search client or phone" maxlength="60"></div><div id="clList">' + clientTable(clientRows(CL.list, "")) + "</div></article>" +
       (isAdmin() ? '<article class="card" data-card style="margin-top:18px"><header class="card__head"><h2 class="card__title">Add a new client</h2></header><form class="form" id="addClient" novalidate>' + fld("name", "Client name", { type: "text", max: 120, req: 1 }) +
         fld("phone", "Phone (WhatsApp, e.g. 923001234567)", { type: "text", max: 20 }) + '<label class="field">Opening balance (Rs)<input name="opening_balance" type="number" step="0.01" value="0"></label><div class="form__foot"><button class="dark-btn" type="submit">Add client</button><span class="form__err" id="acErr" role="alert"></span></div></form></article>' : "");
