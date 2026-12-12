@@ -899,7 +899,7 @@ body:not(.login-page) .top{isolation:isolate}
 }
 ::view-transition-new(root){
   z-index:2;
-  animation:theme-circle-reveal .82s cubic-bezier(.22,.61,.36,1) both;
+  animation:theme-circle-reveal 1.35s cubic-bezier(.22,.61,.36,1) both;
 }
 @media(prefers-reduced-motion:reduce){
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
