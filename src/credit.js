@@ -215,7 +215,7 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
         name: str(c?.name, 120, 'Client name'),
         balance: num(c?.balance, 'Closing balance', { min: -1e9, max: 1e9 }),
       }));
-      const nameKey = (value) => value.trim().replace(/\\s+/g, ' ').toLowerCase();
+      const nameKey = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
       const names = new Set();
       for (const c of incoming) {
         const key = nameKey(c.name);
