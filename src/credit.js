@@ -270,9 +270,21 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
     if (path === 'sync/finish' && method === 'POST') {
       const b = await body();
       const s = str(b.summary, 500, 'Summary', false), f = str(b.filename, 200, 'Filename', false);
-      await DB.prepare("INSERT INTO sync_log (kind, username, filename, summary) VALUES ('clients', ?1, ?2, ?3)").bind(sess.username, f, s).run();
-      await audit(env, sess.username, 'excel_sync_clients', `${f}: ${s}`);
-      return json({ ok: true });
+      let active = null;
+      if (Array.isArray(b.active_client_names)) {
+        if (!b.active_client_names.length || b.active_client_names.length > 500) bad('Invalid active client list');
+        const normName = (v) => String(v).trim().replace(/\\s+/g, ' ').toLowerCase();
+        const wanted = new Set(b.active_client_names.map((n) => normName(str(n, 120, 'Client name'))));
+        const all = (await DB.prepare('SELECT id, name FROM clients').all()).results;
+        const keep = all.filter((c) => wanted.has(normName(c.name))).map((c) => c.id);
+        await DB.prepare('UPDATE clients SET active = CASE WHEN id IN (SELECT value FROM json_each(?1)) THEN 1 ELSE 0 END')
+          .bind(JSON.stringify(keep)).run();
+        active = keep.length;
+      }
+      const detail = s + (active == null ? '' : `; active clients=${active}`);
+      await DB.prepare("INSERT INTO sync_log (kind, username, filename, summary) VALUES ('clients', ?1, ?2, ?3)").bind(sess.username, f, detail).run();
+      await audit(env, sess.username, 'excel_sync_clients', `${f}: ${detail}`);
+      return json({ ok: true, active });
     }
   }
 
