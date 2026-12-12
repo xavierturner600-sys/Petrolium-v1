@@ -167,7 +167,6 @@ function vOverview() {
   const by = f => Sl.filter(r => r.fuel === f), pL = sum(by("Petrol"), "lit"), dL = sum(by("Diesel"), "lit"), pA = sum(by("Petrol"), "amt"), dA = sum(by("Diesel"), "amt");
   const tot = pA + dA, days = new Set(Sl.map(r => r.key)).size, ps = tot ? Math.round(pA / tot * 100) : 50, ds = tot ? 100 - ps : 50;
   const h = new Date().getHours(), greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  const recent = daily(Sl).slice(-6).reverse();
   return '<h1 class="hello__title" data-split>' + greet + ", " + esc(S.me.displayName || D.settings.displayName) + "</h1>" +
     '<div class="hello__row"><div class="rail" aria-label="Share of fuel sale"><div class="seg seg--petrol" style="--w:' + ps + '"><span class="seg__label">Petrol sale</span><span class="seg__bar"><i class="seg__fill" data-fill></i><b class="seg__num">' + cnt(ps, "pct") + '</b></span></div>' +
     '<div class="seg seg--diesel" style="--w:' + ds + '"><span class="seg__label">Diesel sale</span><span class="seg__bar"><i class="seg__fill" data-fill></i><b class="seg__num">' + cnt(ds, "pct") + "</b></span></div></div>" +
@@ -175,8 +174,7 @@ function vOverview() {
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-drop"/></svg>Litres sold</dt><dd class="stat__num">' + cnt(pL + dL) + '<small class="post">L</small></dd></div>' +
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cal"/></svg>Days</dt><dd class="stat__num">' + cnt(days) + "</dd></div></dl></div>" + rangeBar() +
     '<div class="bento">' + tankCard("Petrol") + tankCard("Diesel") + chartCard(Sl) + purchCard(P) +
-    '<article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Recent days</h2></header>' +
-    table([{ h: "Date", l: 1, f: r => fmtD(r.key) }, { h: "Petrol L", f: r => fmtN(r.pl) }, { h: "Diesel L", f: r => fmtN(r.dl) }, { h: "Total sale", f: r => "<b>" + fmtN(r.pa + r.da) + "</b>" }], recent) + "</article>" + accCard(Sl) + "</div>";
+    accCard(Sl) + "</div>";
 }
 function vSales() {
   const Sl = S.data.sales.filter(r => inR(r.key));
