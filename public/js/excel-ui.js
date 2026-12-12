@@ -206,6 +206,16 @@
           const f = t.files[0]; $("#clOut").innerHTML = '<p class="muted">Reading file…</p>';
           const { clients, warn } = parseClients(await readFile(f)); C.cl = clients; C.file = f.name;
           if (!clients.length) { $("#clOut").innerHTML = '<div class="banner">No client sheets found in this file.</div>'; return; }
+          C.summaryOnly = clients.every(c => !c.rows.length);
+          if (C.summaryOnly) {
+            const total = clients.reduce((a, c) => a + Number(c.opening_balance || 0), 0);
+            $("#clOut").innerHTML = '<div class="banner warn"><b>Balance summary detected</b><p>This file contains closing balances, not transaction ledgers. Applying it will preserve every existing transaction and bill, adjust each listed client’s opening balance to match this summary, and mark clients not listed here as inactive.</p></div>' +
+              '<h3 class="subhead">' + clients.length + ' named clients · Total balance Rs ' + nf2(total) + '</h3>' +
+              '<div class="scroll tall"><table><thead><tr><th class="l">Client</th><th>Closing balance (Rs)</th></tr></thead><tbody>' +
+              clients.map(c => '<tr><td class="l">' + esc(c.name) + '</td><td>' + nf2(c.opening_balance) + '</td></tr>').join('') + '</tbody></table></div>' +
+              '<label class="chk"><input type="checkbox" id="clSummaryOk"> I confirm these are the 23 active clients and these are their correct balances</label><div class="toolbar"><button class="dark-btn" id="clSummaryApply" disabled>Apply balances safely</button></div><div id="clProg" class="msgs"></div>';
+            return;
+          }
           const { summary, details } = await api("/api/sync/reconcile", { method: "POST", body: { clients } });
           const ok = summary.filter(s => s.status === "match").length;
           $("#clOut").innerHTML = (warn.length ? '<div class="banner warn"><ul>' + warn.map(w => "<li>" + esc(w) + "</li>").join("") + "</ul></div>" : "") + '<h3 class="subhead">' + ok + " of " + summary.length + " clients match the cloud</h3>" +
@@ -216,9 +226,16 @@
             '<label class="chk"><input type="checkbox" id="clOk"> I checked the differences and want to apply this upload</label><div class="toolbar"><button class="dark-btn" id="clApply" disabled>Apply to cloud</button></div><div id="clProg" class="msgs"></div>';
         }
         if (t.id === "clOk") $("#clApply").disabled = !t.checked;
+        if (t.id === "clSummaryOk") $("#clSummaryApply").disabled = !t.checked;
       }),
       click: guard(async e => {
         const t = e.target.closest("button"); if (!t) return;
+        if (t.id === "clSummaryApply") {
+          t.disabled = true; $("#clSummaryOk").disabled = true;
+          const r = await api("/api/sync/apply-summary", { method: "POST", body: { clients: C.cl.map(c => ({ name: c.name, balance: c.opening_balance })) } });
+          await api("/api/sync/finish", { method: "POST", body: { filename: C.file, summary: "summary balances applied=" + r.updated + ", clients activated=" + r.active } }).catch(() => {});
+          toast("Client balances updated; transaction history preserved"); render(null); return;
+        }
         if (t.id === "clApply") {
           t.disabled = true; $("#clOk").disabled = true;
           const tot = { clients_created: 0, clients_updated: 0, rows_loaded: 0, typed_duplicates_removed: 0 };
