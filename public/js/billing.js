@@ -23,7 +23,7 @@
   views.credit = async () => {
     const d = await api("/api/credit/dashboard"), k = d.kpi;
     const mx = Math.max(1, ...d.top.map(t => t.balance));
-    const bar = t => '<div class="hb" data-cid="' + t.id + '" style="cursor:pointer"><span class="hb__name" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="hb__track"><i class="hb__fill" data-fill style="width:' + Math.max(1.5, t.balance / mx * 100) + '%"></i></span><span class="hb__val">' + fmtN(t.balance) + "</span></div>";
+    const bar = t => '<div class="hb" data-cid="' + t.id + '" style="cursor:pointer"><span class="hb__name" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="hb__track"><i class="hb__fill" data-fill style="width:' + Math.max(1.5, t.balance / mx * 100) + '%"></i></span><span class="hb__val">' + nf0(t.balance) + "</span></div>";
     return title("Credit overview") +
       '<dl class="stats pstats">' + stat('<svg class="ico"><use href="#i-cash"/></svg>Total receivable', cnt(k.receivable), 1) + stat('<svg class="ico"><use href="#i-users"/></svg>Clients with dues', cnt(k.clients_owing) + '<small class="post">of ' + k.clients_total + "</small>") +
       stat('<svg class="ico"><use href="#i-cart"/></svg>Credit fuel this month', cnt(k.m_fuel), 1) + stat('<svg class="ico"><use href="#i-coin"/></svg>Payments this month', cnt(k.m_pay), 1) + "</dl>" +
