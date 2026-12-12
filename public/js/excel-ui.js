@@ -111,7 +111,6 @@
     // The summary's Balance column is the authoritative closing balance.
     // Capture it before reading the individual client ledgers.
     for (const sn of wb.SheetNames) {
-      if (!/summary/i.test(sn)) continue;
       const grid = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, raw: true });
       const hi = grid.findIndex(row => {
         const h = (row || []).map(norm);
