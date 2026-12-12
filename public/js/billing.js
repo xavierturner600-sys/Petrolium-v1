@@ -148,7 +148,10 @@
     '<div class="bento"><article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Change password</h2></header><form class="form" id="pwForm" novalidate style="grid-template-columns:1fr">' +
     '<label class="field">Current password<input name="c" type="password" autocomplete="current-password" required></label><label class="field">New password<input name="n" type="password" autocomplete="new-password" required><span class="field__hint">10+ characters with letters and numbers.</span></label>' +
     '<label class="field">Repeat new password<input name="n2" type="password" autocomplete="new-password" required></label><div class="form__foot"><button class="dark-btn" type="submit">Change password</button><span class="form__err" id="pwErr" role="alert"></span></div></form></article>' +
-    '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Signed in as</h2></header>' + kv("Username", esc(S.me.user)) + kv("Role", ROLE_NAME[S.me.role]) + kv("Name", esc(S.me.displayName)) + "</article></div>";
+    '<article class="card span-6" data-card><header class="card__head"><h2 class="card__title">Signed in as</h2></header>' + kv("Username", esc(S.me.user)) + kv("Role", ROLE_NAME[S.me.role]) + kv("Name", esc(S.me.displayName)) + "</article></div>" +
+    (S.me.role === "admin" ? '<article class="card span-12" data-card><header class="card__head"><h2 class="card__title">My dashboard tabs</h2><span class="muted">Control what you see in your own account</span></header><div class="access-grid">' +
+      ROLE_VIEWS.admin.filter(v => v !== "account").map(view => { const on = S.me.permissions?.[view] !== false; return '<label class="access-switch"><span><b>' + esc(VIEW_LABELS[view] || view) + '</b><small>' + (on ? "Visible in your panel" : "Hidden from your panel") + '</small></span><input type="checkbox" data-own-view="' + view + '"' + (on ? " checked" : "") + '><i aria-hidden="true"></i></label>'; }).join("") +
+      '</div><p class="field__hint">These switches affect only your own navigation. They do not change your admin permissions or what other users can see.</p></article>' : "");
 
   /* ---------------- events (one set of listeners, dispatched by the current page) ---------------- */
   const H = {
@@ -208,6 +211,18 @@
       }),
     },
     account: {
+      change: async e => {
+        const t = e.target;
+        if (!t.matches("[data-own-view]")) return;
+        const permissions = Object.assign({}, S.me.permissions || {}, { [t.dataset.ownView]: t.checked });
+        t.disabled = true;
+        try {
+          const result = await api("/api/me/preferences", { method: "PUT", body: { permissions } });
+          S.me.permissions = result.permissions || permissions;
+          toast("Your dashboard preferences are saved");
+          setTimeout(() => location.reload(), 250);
+        } catch (x) { toast(x.message, true); t.checked = !t.checked; t.disabled = false; }
+      },
       submit: async e => {
         const f = e.target; if (f.id !== "pwForm") return; e.preventDefault(); $("#pwErr").textContent = "";
         if (f.n.value !== f.n2.value) return void ($("#pwErr").textContent = "The new passwords do not match");
