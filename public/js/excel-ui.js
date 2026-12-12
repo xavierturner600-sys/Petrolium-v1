@@ -128,6 +128,7 @@
         const raw = row[bi];
         if (raw == null || raw === "" || !Number.isFinite(numv(raw))) continue;
         // Keep the raw summary balance as the authoritative closing balance.
+        if (/^(grand\s+)?total$/i.test(name)) continue;
         if (/^client\s+\d+$/i.test(name) && numv(raw) === 0) continue;
         summaryBalances.set(norm(name), Math.round(numv(raw) * 100) / 100);
       }
