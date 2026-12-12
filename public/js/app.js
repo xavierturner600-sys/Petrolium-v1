@@ -50,7 +50,7 @@ function status() {
   const m = S.data.meta, t = S.checked.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   $("#live").className = "live" + (m.error ? " err" : "");
   $("#statusText").textContent = m.error ? "Problem" : "Live · " + (m.modified ? "Excel synced " + new Date(m.modified * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "no Excel yet") + " · " + t;
-  const b = $("#banner"), w = m.warnings || [];
+  const b = $("#banner"), w = (m.warnings || []).filter(x => !/oil purchase sheet is present but is not imported|separate oil-purchase ledger/i.test(String(x)));
   if (m.error) { b.className = "banner"; b.textContent = m.error + ". The numbers below are the last ones that could be read."; }
   else if (w.length) { b.className = "banner warn"; b.innerHTML = "<b>Check your Excel file (from the last upload)</b><ul>" + w.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>"; }
   else { b.className = "banner hidden"; b.textContent = ""; }
@@ -208,9 +208,9 @@ function vPurchases() {
 }
 function vDips() {
   const rows = S.data.dips.slice().reverse();
-  const side = (f, r) => { const st = r[dipKey(f)], dp = r[f.toLowerCase() + "Dip"]; return [dp == null ? "–" : String(+dp.toFixed(2)), st == null ? "–" : fmtN(st), st == null ? "–" : fmtN(stockOf(f, r.key).left)]; };
+  const side = (f, r) => { const st = r[dipKey(f)], dp = r[f.toLowerCase() + "Dip"]; return [dp == null ? "–" : String(+dp.toFixed(2)), st == null ? "–" : fmtN(st)]; };
   const cols = [{ h: "Date", l: 1, f: r => fmtD(r.key) }, { h: "Timing", l: 1, f: r => esc(r.timing || "–") }];
-  ["Petrol", "Diesel"].forEach(f => [["dip", 0], ["dip stock L", 1], ["book L", 2]].forEach(([n, i]) => cols.push({ h: f + " " + n, f: r => side(f, r)[i] })));
+  ["Petrol", "Diesel"].forEach(f => [["dip", 0], ["dip stock L", 1]].forEach(([n, i]) => cols.push({ h: f + " " + n, f: r => side(f, r)[i] })));
   cols.push({ h: "Source", l: 1, f: srcTag }, { h: "", f: delBtn });
   return '<h1 class="view__title" data-split>Dip stock</h1><div class="toolbar">' + (canDip() ? '<button class="dark-btn" data-act="add-dip"><svg class="ico"><use href="#i-plus"/></svg>Add dip reading</button>' : "") + '</div><div class="card" data-card>' +
     (rows.length ? table(cols, rows) : '<div class="empty">No dip readings yet. Use Add dip reading, or upload your Daily Sale Register Excel.</div>') + "</div>";
