@@ -552,7 +552,7 @@ window.addEventListener("resize", () => movePill(false));
 $("#status").addEventListener("click", async () => { try { await load(); render(null); toast("Refreshed"); } catch (x) { toast(x.message, true); } });
 $("#btnOut").addEventListener("click", async () => { try { await api("/api/logout", { method: "POST" }); } finally { location.href = "/login"; } });
 
-$("#btnTheme").addEventListener("click", () => { Theme.toggle(); if (!RM) gsap.fromTo("#btnTheme", { rotate: -80 }, { rotate: 0, duration: .6, ease: "back.out(2)" }); });
+$("#btnTheme").addEventListener("click", e => { Theme.toggle(e.currentTarget); if (!RM) gsap.fromTo("#btnTheme", { rotate: -80 }, { rotate: 0, duration: .6, ease: "back.out(2)" }); });
 const markTheme = () => $$("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.tm === Theme.mode()));
 $("#themeSeg").addEventListener("click", e => { const b = e.target.closest("[data-tm]"); if (b) { Theme.set(b.dataset.tm); markTheme(); } });
 document.addEventListener("themechange", markTheme);
