@@ -37,7 +37,8 @@
   };
 
   /* ---------------- clients ---------------- */
-  const clientRows = (list, q) => { q = (q || "").trim().toLowerCase(); return list.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)).slice().sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0)); };
+  const isPlaceholder = c => /^client\\s+\\d+$/i.test(String(c.name || "").trim()) && !Number(c.balance || 0) && !Number(c.fuel || 0) && !Number(c.pay || 0) && !Number(c.opening_balance || 0);
+  const clientRows = (list, q) => { q = (q || "").trim().toLowerCase(); return list.filter(c => !isPlaceholder(c) && (!q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q))).slice().sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0)); };
   const clientTable = rows => tbl([{ h: "Client", l: 1, f: r => "<b>" + esc(r.name) + "</b>" }, { h: "Phone", l: 1, f: r => esc(r.phone || "–") }, { h: "Balance", f: r => bal(r.balance) }, { h: "Last activity", l: 1, f: r => dd(r.last_tx) }, { h: "Last payment", l: 1, f: r => dd(r.last_pay) }, { h: "Billed till", l: 1, f: r => dd(r.last_billed) }], rows,
     { attr: r => 'data-cid="' + r.id + '"', empty: "No clients found. Add one below, or upload your Credit clients Excel file." });
   views.clients = async () => {
