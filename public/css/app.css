@@ -828,6 +828,8 @@ body:not(.login-page) .top{isolation:isolate}
   body:not(.login-page) .chip-btn span.lbl{display:none}
   body:not(.login-page) .role-tag{display:none}
   body:not(.login-page) .side{padding:6px;border-radius:12px}
+  /* Keep mobile section tabs pinned just below the sticky business header. */
+  body:not(.login-page) .side{position:sticky!important;top:58px!important;z-index:90;align-self:start;-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%)}
   body:not(.login-page) .tabs{display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:5px}
   body:not(.login-page) .tab{flex:0 0 auto;min-height:42px;padding:9px 11px;scroll-snap-align:start;font-size:12.5px}
   body:not(.login-page) .tab .ico{width:17px;height:17px}
