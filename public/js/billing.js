@@ -43,7 +43,7 @@
     { attr: r => 'data-cid="' + r.id + '"', empty: "No clients found. Add one below, or upload your Credit clients Excel file." });
   views.clients = async () => {
     if (S.clientId) return clientDetail(S.clientId);
-    CL.list = (await api("/api/clients")).clients;
+    CL.list = (await api("/api/clients")).clients.filter(c => !isPlaceholder(c));
     const owe = CL.list.filter(c => c.balance > 0);
     return title("Clients") + '<dl class="stats pstats">' + stat("Clients", cnt(CL.list.length)) + stat("Outstanding", cnt(owe.reduce((a, c) => a + c.balance, 0)), 1) + "</dl>" +
       '<article class="card" data-card><div class="reno-tools"><input class="search" id="clQ" type="search" placeholder="Search client or phone" maxlength="60"></div><div id="clList">' + clientTable(clientRows(CL.list, "")) + "</div></article>" +
