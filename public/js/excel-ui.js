@@ -130,7 +130,8 @@
         if (raw == null || raw === "" || !Number.isFinite(numv(raw))) continue;
         // The workbook's Clients Summary displays balances as whole rupees
         // (Rs #,##0). Use that displayed amount as the authoritative balance.
-        summaryBalances.set(norm(name), Math.round(numv(raw)));
+        if (/^client\\s+\\d+$/i.test(name) && numv(raw) === 0) continue;
+        summaryBalances.set(norm(name), Math.round(numv(raw) * 100) / 100);
       }
     }
     for (const sn of wb.SheetNames) {
