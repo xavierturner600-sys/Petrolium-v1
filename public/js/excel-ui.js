@@ -238,13 +238,20 @@
         if (t.id === "clApply") {
           t.disabled = true; $("#clOk").disabled = true;
           const tot = { clients_created: 0, clients_updated: 0, rows_loaded: 0, typed_duplicates_removed: 0 };
+          let completed = false;
           try {
             for (let i = 0; i < C.cl.length; i++) {
               $("#clProg").innerHTML = "<p>Applying " + (i + 1) + " / " + C.cl.length + ": " + esc(C.cl[i].name) + "…</p>";
               const r = await api("/api/sync/apply-client", { method: "POST", body: { client: C.cl[i] } });
               tot[r.created ? "clients_created" : "clients_updated"]++; tot.rows_loaded += r.rows; tot.typed_duplicates_removed += r.duplicates_removed;
             }
-          } finally { const s = Object.entries(tot).map(([k, v]) => k + "=" + v).join(", "); await api("/api/sync/finish", { method: "POST", body: { filename: C.file, summary: s } }).catch(() => {}); }
+            completed = true;
+          } finally {
+            const s = Object.entries(tot).map(([k, v]) => k + "=" + v).join(", ");
+            const payload = { filename: C.file, summary: s };
+            if (completed) payload.active_client_names = C.cl.map(c => c.name);
+            await api("/api/sync/finish", { method: "POST", body: payload }).catch(() => {});
+          }
           toast("Upload applied"); render(null);
         }
         if (t.dataset.x === "cexport") { await loadScript("/vendor/xlsx.full.min.js"); download(new Blob([XLSX.write(clientsWorkbook(await api("/api/clients-export")), { bookType: "xlsx", type: "array" })], { type: XLSX_MIME }), "Credit_Clients_export_" + todayKey() + ".xlsx"); }
