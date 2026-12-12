@@ -433,11 +433,12 @@ async function go(v, mode) {
   $$(".tab").forEach(t => { const on = t.dataset.view === v; t.classList.toggle("is-active", on); on ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"); });
   movePill(mode === "full" && !go.first);
   const host = $("#view");
-  if (mode === "full" && !RM && host.children.length) await new Promise(r => gsap.to(host, { opacity: 0, y: 8, duration: .16, onComplete: r }));
+  if (mode === "full" && !RM && host.children.length) await new Promise(r => gsap.to(host, { opacity: 0, y: 12, duration: .24, ease: "power2.inOut", onComplete: r }));
   if (v === "profit") { try { await loadProfit(); } catch (x) { S.profit = null; } }
   if (v === "users") { try { USERS = (await api("/api/users")).users; } catch (x) { toast(x.message, true); } }
   render(mode);
-  gsap.set(host, { opacity: 1, y: 0 });
+  if (!RM && mode === "full") gsap.fromTo(host, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .34, ease: "power3.out", clearProps: "opacity,transform" });
+  else gsap.set(host, { opacity: 1, y: 0 });
   go.first = false;
 }
 function render(mode) {
