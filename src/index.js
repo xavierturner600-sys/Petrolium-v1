@@ -126,6 +126,14 @@ async function apiRoute(req, env, url) {
     const canView = (view) => view === 'account' || admin || (ROLE_VIEWS_API[role] || []).includes(view) && sess.permissions?.[view] !== false;
     const requireView = (view) => { if (!canView(view)) bad('This section is disabled for your account', 403); };
 
+    if (path === 'me/preferences' && method === 'PUT') {
+      if (!admin) bad('Only your own admin account preferences can be changed here', 403);
+      const b = await body(), allowed = ROLE_VIEWS_API.admin.filter(v => v !== 'account'), permissions = {};
+      for (const view of allowed) permissions[view] = !(b.permissions && b.permissions[view] === false);
+      await DB.prepare('UPDATE users SET view_permissions = ?2 WHERE id = ?1').bind(sess.id, JSON.stringify(permissions)).run();
+      await audit(env, sess.username, 'own_view_preferences_updated', Object.entries(permissions).filter(([,v]) => !v).map(([k]) => k).join(', '));
+      return json({ ok: true, permissions });
+    }
     if (path === 'me') return json({ user: sess.username, role, displayName: sess.displayName, must_change: sess.must_change, permissions: sess.permissions || {} });
     if (path === 'logout' && method === 'POST') {
       await DB.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(sess.th).run();
