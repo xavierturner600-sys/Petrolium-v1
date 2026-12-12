@@ -273,7 +273,7 @@ export async function credit({ env, url, path, parts, method, read, body, sess }
       let active = null;
       if (Array.isArray(b.active_client_names)) {
         if (!b.active_client_names.length || b.active_client_names.length > 500) bad('Invalid active client list');
-        const normName = (v) => String(v).trim().replace(/\\s+/g, ' ').toLowerCase();
+        const normName = (v) => String(v).trim().replace(/\s+/g, ' ').toLowerCase();
         const wanted = new Set(b.active_client_names.map((n) => normName(str(n, 120, 'Client name'))));
         const all = (await DB.prepare('SELECT id, name FROM clients').all()).results;
         const keep = all.filter((c) => wanted.has(normName(c.name))).map((c) => c.id);
