@@ -237,19 +237,19 @@ let USERS = [];
 function vUsers() {
   const roleSel = (v, n) => '<select name="' + n + '">' + Object.keys(ROLE_NAME).map(r => '<option value="' + r + '"' + (r === v ? " selected" : "") + ">" + ROLE_NAME[r] + "</option>").join("") + "</select>";
   const rows = USERS.map(u => '<tr data-user="' + esc(u.username) + '"><td class="l"><b>' + esc(u.username) + (u.username === S.me.user ? ' <span class="tag">you</span>' : "") + '</b></td><td class="l">' + esc(u.displayName) + '</td><td class="l">' + roleSel(u.role, "role") + '</td><td class="l"><select name="active"><option value="1"' + (u.active ? " selected" : "") + '>Active</option><option value="0"' + (u.active ? "" : " selected") + '>Disabled</option></select>' + (u.must_change ? ' <span class="tag">must change pw</span>' : "") + '</td><td class="l"><input type="password" name="pw" placeholder="New password" autocomplete="new-password" minlength="10"></td><td class="l"><button class="chip-btn sm" data-uact="save">Save</button> ' + (u.username === S.me.user ? "" : '<button class="x-btn" data-uact="del">Delete</button>') + "</td></tr>").join("");
-  const manageable = USERS.filter(u => u.role !== "admin");
+  const manageable = USERS;
   if (!S.accessUser || !manageable.some(u => u.username === S.accessUser)) S.accessUser = manageable[0]?.username || "";
   const selected = manageable.find(u => u.username === S.accessUser);
-  const options = manageable.map(u => '<option value="' + esc(u.username) + '"' + (u.username === S.accessUser ? " selected" : "") + ">" + esc(u.username) + " · " + ROLE_NAME[u.role] + "</option>").join("");
+  const options = manageable.map(u => '<option value="' + esc(u.username) + '"' + (u.username === S.accessUser ? " selected" : "") + ">" + esc(u.username) + " · " + ROLE_NAME[u.role] + (u.username === S.me.user ? " · You" : "") + "</option>").join("");
   const switches = selected ? (ROLE_VIEWS[selected.role] || []).map(view => {
     const on = view === "account" || !selected.permissions || selected.permissions[view] !== false;
-    return '<label class="access-switch"><span><b>' + esc(VIEW_LABELS[view] || view) + '</b><small>' + (on ? "Visible in this user's panel" : "Hidden from this user's panel") + '</small></span><input type="checkbox" data-permission="' + view + '"' + (on ? " checked" : "") + '><i aria-hidden="true"></i></label>';
-  }).join("") : '<p class="empty">Create a Viewer or Dip entry account to configure access. Admin accounts always retain full access.</p>';
+    return '<label class="access-switch"><span><b>' + esc(VIEW_LABELS[view] || view) + '</b><small>' + (view === "account" ? "Always available" : on ? "Visible in this user's panel" : "Hidden from this user's panel") + '</small></span><input type="checkbox" data-permission="' + view + '"' + (on ? " checked" : "") + (view === "account" ? " disabled" : "") + '><i aria-hidden="true"></i></label>';
+  }).join("") : '<p class="empty">No user accounts are available to configure.</p>';
   return '<h1 class="view__title" data-split>Users</h1><div class="bento"><article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Accounts</h2><span class="muted">change a role or password, then press Save</span></header><div class="scroll"><table><thead><tr><th class="l">Username</th><th class="l">Name</th><th class="l">Role</th><th class="l">Status</th><th class="l">Reset password</th><th class="l"></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>" +
     '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Add a user</h2></header><form class="form" id="userForm" novalidate>' + fld("username", "Username", { type: "text", max: 30, req: 1 }) + fld("displayName", "First name", { type: "text", max: 24 }) +
     '<label class="field">Password<input name="password" type="password" minlength="10" autocomplete="new-password" required><span class="field__hint">10+ characters with letters and numbers. Viewer accounts can sign in immediately; other roles must change their password at first sign-in.</span></label><label class="field">Role' + roleSel("viewer", "role") + '</label><div class="form__foot"><button class="dark-btn" type="submit">Create user</button><span class="form__err" id="userErr" role="alert"></span></div></form></article>' +
     '<article class="card span-12" data-card><header class="card__head"><h2 class="card__title">Control section switches</h2><span class="muted">Manage what each account can see</span></header>' +
-    (manageable.length ? '<label class="field access-user">Choose user<select id="accessUser">' + options + '</select></label><div class="access-grid">' + switches + '</div><p class="field__hint">Switch OFF to hide a section for this account. Changes save immediately and the selected user must sign in again. The account role still sets the maximum access available.</p>' : switches) +
+    (manageable.length ? '<label class="field access-user">Choose user<select id="accessUser">' + options + '</select></label><div class="access-grid">' + switches + '</div><p class="field__hint">Switch OFF to hide a section for this account. Changes save immediately. Other users will need to sign in again; changes to your own account take effect after refresh. My Account always stays available.</p>' : switches) +
     "</article>" +
     '<article class="card span-12" data-card><header class="card__head"><h2 class="card__title">What each role can do</h2></header>' + kv('<span class="badge">Admin</span>', "Sees and edits everything, changes settings, adds users and assigns roles") + kv('<span class="badge">Viewer</span>', "Read-only access to sections enabled by admin switches") + kv('<span class="badge">Dip entry</span>', "Can only access Dip stock and add Estimated Dip Stock readings, if enabled") + kv('<span class="badge">Billing</span>', "Viewer can see enabled client, balance and bill-history sections; Admin manages billing.") + "</article></div>";
 }
@@ -541,8 +541,12 @@ document.addEventListener("change", async e => {
   if (e.target.matches("[data-permission]")) {
     const user = USERS.find(u => u.username === S.accessUser), view = e.target.dataset.permission; if (!user) return;
     const permissions = Object.assign({}, user.permissions || {}, { [view]: e.target.checked }); e.target.disabled = true;
-    try { const result = await api("/api/users/" + encodeURIComponent(user.username) + "/permissions", { method: "PUT", body: { permissions } }); user.permissions = result.permissions || permissions; toast("Access updated. User must sign in again."); render(null); }
-    catch (x) { toast(x.message, true); render(null); }
+    try {
+      const result = await api("/api/users/" + encodeURIComponent(user.username) + "/permissions", { method: "PUT", body: { permissions } });
+      user.permissions = result.permissions || permissions;
+      if (user.username === S.me.user) { S.me.permissions = user.permissions; toast("Your tab settings are saved"); location.reload(); }
+      else { toast("Access updated. The selected user must sign in again."); render(null); }
+    } catch (x) { toast(x.message, true); render(null); }
     return;
   }
   if (e.target.id === "rFrom" || e.target.id === "rTo") { S.range = { from: $("#rFrom").value, to: $("#rTo").value, q: "" }; S.showAll = false; rerender("light"); }
