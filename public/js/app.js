@@ -8,7 +8,15 @@ const pad = n => String(n).padStart(2, "0");
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches, COARSE = matchMedia("(pointer: coarse)").matches;
 const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
 const parseKey = k => new Date(k + "T00:00:00Z");
-const fmtD = k => parseKey(k).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const fmtD = k => {
+  const d = parseKey(k);
+  if (window.PetroliumLanguage?.get?.() === "ur") {
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+    return day + "-" + month + " " + d.getUTCFullYear();
+  }
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+};
 const fmtShort = k => parseKey(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const monthLabel = m => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const addDays = (k, n) => { const d = parseKey(k); d.setUTCDate(d.getUTCDate() + n); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); };
