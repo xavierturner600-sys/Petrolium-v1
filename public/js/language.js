@@ -4,7 +4,7 @@
   const KEY = "petrolium-language";
   const root = document.documentElement;
   const translations = {
-    "Menu":"مینو","Hide":"چھپائیں","Show":"دکھائیں","Overview":"جائزہ","Sales":"فروخت","Purchases":"خریداری",
+    "Bismillah Mustafa Petroleum":"بسم اللہ مصطفیٰ پیٹرولیم","Menu":"مینو","Hide":"چھپائیں","Show":"دکھائیں","Overview":"جائزہ","Sales":"فروخت","Purchases":"خریداری",
     "Profit":"منافع","Renovation":"تعمیر و مرمت","Dip stock":"ڈِپ اسٹاک","Add entry":"اندراج شامل کریں",
     "Credit billing":"ادھار بلنگ","Credit overview":"ادھار کا خلاصہ","Clients":"گاہک","Credit entry":"ادھار اندراج",
     "Generate bill":"بل بنائیں","Bill history":"بلوں کی تاریخ","Excel files":"ایکسل فائلیں",
@@ -14,6 +14,18 @@
     "Diesel tank capacity (litres)":"ڈیزل ٹینک کی گنجائش (لیٹر)","Appearance":"ظاہری شکل",
     "Auto":"خودکار","Light":"لائٹ","Dark":"ڈارک","Cancel":"منسوخ کریں","Save changes":"تبدیلیاں محفوظ کریں",
     "Good morning":"صبح بخیر","Good afternoon":"دوپہر بخیر","Good evening":"شام بخیر",
+    "litres from dip estimate":"ڈِپ کے اندازے کے مطابق لیٹر","litres (book stock)":"ریکارڈ کے مطابق لیٹر",
+    "Estimated Dip Stock":"اندازاً ڈِپ اسٹاک","Estimated dip from liters":"لیٹر کے حساب سے اندازاً ڈِپ",
+    "Dip stock value":"ڈِپ اسٹاک کی مالیت","Stock in tank (dip)":"ڈِپ کے مطابق ٹینک میں اسٹاک",
+    "estimate, not in profit":"اندازہ، منافع میں شامل نہیں","Estimated sale value":"فروخت کی اندازاً مالیت",
+    "Estimated profit when sold":"فروخت ہونے پر اندازاً منافع","Latest pump rate":"پمپ کا تازہ ترین ریٹ",
+    "Opening":"ابتدائی اسٹاک","Purchased":"خریدا گیا","Sold":"فروخت شدہ","days left at":"دن باقی، روزانہ استعمال کے حساب سے",
+    "Share of fuel sale":"ایندھن کی فروخت کا تناسب","Fuel sale":"ایندھن کی فروخت",
+    "Petrol sale":"پیٹرول کی فروخت","Diesel sale":"ڈیزل کی فروخت","Dip taken":"ڈِپ لیا گیا",
+    "today":"آج","yesterday":"گزشتہ روز","days ago":"دن پہلے","Latest":"تازہ ترین",
+    "Stock is negative – check entries":"اسٹاک منفی ہے، اندراجات چیک کریں",
+    "Above the capacity you set":"آپ کی مقرر کردہ گنجائش سے زیادہ",
+    "Mustafa":"مصطفیٰ","Bismillah":"بسم اللہ","Petroleum":"پیٹرولیم",
     "Petrol sale":"پیٹرول کی فروخت","Diesel sale":"ڈیزل کی فروخت","Fuel sale":"ایندھن کی فروخت",
     "Litres sold":"فروخت شدہ لیٹر","Days":"دن","Fuel purchases":"ایندھن کی خریداری",
     "Petrol bought":"خریدا گیا پیٹرول","Diesel bought":"خریدا گیا ڈیزل","Purchase cost":"خریداری کی لاگت",
@@ -93,13 +105,21 @@
     ["Applying ","لاگو کیا جا رہا ہے "],["Delete user ","صارف حذف کریں "]
   ];
   let language = "en";
+  const urduName = name => {
+    const clean = name.trim();
+    const known = { mustafa:"مصطفیٰ", xavier:"زیویئر", ahmad:"احمد", ahmed:"احمد", ali:"علی", riaz:"ریاض", muhammad:"محمد", mohammed:"محمد", hassan:"حسن", hussain:"حسین", usman:"عثمان", imran:"عمران", bilal:"بلال", abdullah:"عبداللہ" };
+    return known[clean.toLowerCase()] || clean;
+  };
   const textValue = (value, toUrdu) => {
     const trimmed = value.trim();
     const dict = toUrdu ? translations : reverse;
     if (dict[trimmed]) return value.replace(trimmed, dict[trimmed]);
     for (const [en, ur] of prefixes) {
       const from = toUrdu ? en : ur, to = toUrdu ? ur : en;
-      if (trimmed.startsWith(from)) return value.replace(from, to);
+      if (trimmed.startsWith(from)) {
+        const rest = trimmed.slice(from.length);
+        return value.replace(trimmed, to + (toUrdu ? urduName(rest) : rest));
+      }
     }
     return value;
   };
