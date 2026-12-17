@@ -4,7 +4,7 @@
   const KEY = "petrolium-language";
   const root = document.documentElement;
   const translations = {
-    "Bismillah Mustafa Petroleum":"بسم اللہ مصطفیٰ پیٹرولیم","Menu":"مینو","Hide":"چھپائیں","Show":"دکھائیں","Overview":"جائزہ","Sales":"فروخت","Purchases":"خریداری",
+    "Menu":"مینو","Hide":"چھپائیں","Show":"دکھائیں","Overview":"جائزہ","Sales":"فروخت","Purchases":"خریداری",
     "Profit":"منافع","Renovation":"تعمیر و مرمت","Dip stock":"ڈِپ اسٹاک","Add entry":"اندراج شامل کریں",
     "Credit billing":"ادھار بلنگ","Credit overview":"ادھار کا خلاصہ","Clients":"گاہک","Credit entry":"ادھار اندراج",
     "Generate bill":"بل بنائیں","Bill history":"بلوں کی تاریخ","Excel files":"ایکسل فائلیں",
@@ -25,7 +25,6 @@
     "today":"آج","yesterday":"گزشتہ روز","days ago":"دن پہلے","Latest":"تازہ ترین",
     "Stock is negative – check entries":"اسٹاک منفی ہے، اندراجات چیک کریں",
     "Above the capacity you set":"آپ کی مقرر کردہ گنجائش سے زیادہ",
-    "Mustafa":"مصطفیٰ","Bismillah":"بسم اللہ","Petroleum":"پیٹرولیم",
     "Petrol sale":"پیٹرول کی فروخت","Diesel sale":"ڈیزل کی فروخت","Fuel sale":"ایندھن کی فروخت",
     "Litres sold":"فروخت شدہ لیٹر","Days":"دن","Fuel purchases":"ایندھن کی خریداری",
     "Petrol bought":"خریدا گیا پیٹرول","Diesel bought":"خریدا گیا ڈیزل","Purchase cost":"خریداری کی لاگت",
@@ -105,11 +104,6 @@
     ["Applying ","لاگو کیا جا رہا ہے "],["Delete user ","صارف حذف کریں "]
   ];
   let language = "en";
-  const urduName = name => {
-    const clean = name.trim();
-    const known = { mustafa:"مصطفیٰ", xavier:"زیویئر", ahmad:"احمد", ahmed:"احمد", ali:"علی", riaz:"ریاض", muhammad:"محمد", mohammed:"محمد", hassan:"حسن", hussain:"حسین", usman:"عثمان", imran:"عمران", bilal:"بلال", abdullah:"عبداللہ" };
-    return known[clean.toLowerCase()] || clean;
-  };
   const textValue = (value, toUrdu) => {
     const trimmed = value.trim();
     const dict = toUrdu ? translations : reverse;
@@ -118,13 +112,15 @@
       const from = toUrdu ? en : ur, to = toUrdu ? ur : en;
       if (trimmed.startsWith(from)) {
         const rest = trimmed.slice(from.length);
-        return value.replace(trimmed, to + (toUrdu ? urduName(rest) : rest));
+        return value.replace(trimmed, to + rest);
       }
     }
     return value;
   };
   function translateElement(el, toUrdu) {
     if (!el || el.nodeType !== 1 || /^(SCRIPT|STYLE|SVG|PATH|USE)$/i.test(el.tagName)) return;
+    // Keep the pump's registered brand name and the live greeting exactly as authored in English.
+    if (el.matches(".brand, .brand *, .hello__title, .hello__title *")) return;
     ["placeholder","title","aria-label"].forEach(attr => {
       if (el.hasAttribute(attr)) {
         const val = el.getAttribute(attr), dict = toUrdu ? translations : reverse;
@@ -155,7 +151,7 @@
       }
       return;
     }
-    if (node.nodeType === 1 && !node.classList.contains("urdu-ltr")) translateElement(node, toUrdu);
+    if (node.nodeType === 1 && !node.classList.contains("urdu-ltr") && !node.closest(".brand, .hello__title")) translateElement(node, toUrdu);
   }
   function apply(toUrdu) {
     language = toUrdu ? "ur" : "en";
