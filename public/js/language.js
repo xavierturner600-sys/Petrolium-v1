@@ -115,11 +115,27 @@
   }
   function translateNode(node, toUrdu) {
     if (node.nodeType === 3) {
+      if (toUrdu && node.parentElement && node.parentElement.closest(".urdu-ltr")) return;
       const next = textValue(node.nodeValue, toUrdu);
       if (next !== node.nodeValue) node.nodeValue = next;
+      if (toUrdu && node.parentNode && node.nodeValue && /[A-Za-z]/.test(node.nodeValue)) {
+        const value = node.nodeValue, re = /[A-Za-z][A-Za-z0-9._/+&-]*/g;
+        if (re.test(value)) {
+          re.lastIndex = 0;
+          const fragment = document.createDocumentFragment(); let last = 0, match;
+          while ((match = re.exec(value))) {
+            if (match.index > last) fragment.appendChild(document.createTextNode(value.slice(last, match.index)));
+            const span = document.createElement("span");
+            span.className = "urdu-ltr"; span.dir = "ltr"; span.textContent = match[0];
+            fragment.appendChild(span); last = re.lastIndex;
+          }
+          if (last < value.length) fragment.appendChild(document.createTextNode(value.slice(last)));
+          node.parentNode.replaceChild(fragment, node);
+        }
+      }
       return;
     }
-    if (node.nodeType === 1) translateElement(node, toUrdu);
+    if (node.nodeType === 1 && !node.classList.contains("urdu-ltr")) translateElement(node, toUrdu);
   }
   function apply(toUrdu) {
     language = toUrdu ? "ur" : "en";
