@@ -1050,3 +1050,18 @@ body:not(.login-page) .top{isolation:isolate}
 
 /* Keep embedded English words and identifiers readable left-to-right in Urdu RTL text. */
 :root[lang="ur"] .urdu-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;text-align:left}
+
+
+/* Urdu layout corrections: preserve the original left sidebar and right-side theme controls. */
+:root[lang="ur"] body:not(.login-page) .top{direction:ltr!important}
+:root[lang="ur"] body:not(.login-page) .tools{direction:ltr!important;flex-direction:row!important}
+:root[lang="ur"] body:not(.login-page) .brand{direction:ltr!important;text-align:left}
+:root[lang="ur"] body:not(.login-page) .shell{direction:ltr!important}
+:root[lang="ur"] body:not(.login-page) .side{direction:rtl!important;order:0}
+:root[lang="ur"] body:not(.login-page) .content{direction:rtl!important;order:1;min-width:0}
+:root[lang="ur"] body:not(.login-page) #view{direction:rtl!important}
+:root[lang="ur"] body:not(.login-page) .urdu-ltr{direction:ltr!important;unicode-bidi:isolate!important;display:inline-block;text-align:left;white-space:normal}
+:root[lang="ur"] body:not(.login-page) .stat__num,
+:root[lang="ur"] body:not(.login-page) .big,
+:root[lang="ur"] body:not(.login-page) .seg__num,
+:root[lang="ur"] body:not(.login-page) .tank__foot b{direction:ltr;unicode-bidi:isolate}
