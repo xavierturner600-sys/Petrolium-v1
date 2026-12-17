@@ -1065,3 +1065,30 @@ body:not(.login-page) .top{isolation:isolate}
 :root[lang="ur"] body:not(.login-page) .big,
 :root[lang="ur"] body:not(.login-page) .seg__num,
 :root[lang="ur"] body:not(.login-page) .tank__foot b{direction:ltr;unicode-bidi:isolate}
+
+
+/* Urdu: keep data tables and credit layouts in their original column/visual order. */
+:root[lang="ur"] #view .bento,
+:root[lang="ur"] #view .stats,
+:root[lang="ur"] #view .scroll{direction:ltr!important}
+:root[lang="ur"] #view .bento>.card,
+:root[lang="ur"] #view .stats>.stat,
+:root[lang="ur"] #view .scroll table{direction:rtl!important}
+:root[lang="ur"] #view .scroll table{table-layout:auto}
+:root[lang="ur"] #view .scroll th,
+:root[lang="ur"] #view .scroll td{direction:rtl;text-align:right}
+:root[lang="ur"] #view .scroll td .urdu-ltr,
+:root[lang="ur"] #view .scroll th .urdu-ltr{direction:ltr;text-align:left}
+:root[lang="ur"] #view .hb{direction:ltr!important;display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) auto;align-items:center;gap:12px}
+:root[lang="ur"] #view .hb__name{direction:rtl;text-align:right;unicode-bidi:plaintext}
+:root[lang="ur"] #view .hb__val{direction:ltr;text-align:left;unicode-bidi:isolate}
+:root[lang="ur"] #view .stat__num{direction:ltr;text-align:left;unicode-bidi:isolate}
+:root[lang="ur"] #view .stat__lab{direction:rtl;text-align:right}
+:root[lang="ur"] #view .kv{direction:ltr}
+:root[lang="ur"] #view .kv>*{direction:rtl}
+:root[lang="ur"] #view .kv>:last-child{direction:ltr;text-align:left;unicode-bidi:isolate}
+:root[lang="ur"] #view .form{direction:rtl}
+:root[lang="ur"] #view input[type="number"],
+:root[lang="ur"] #view input[type="date"],
+:root[lang="ur"] #view .hb__val,
+:root[lang="ur"] #view .stat__num{font-variant-numeric:tabular-nums}
