@@ -1047,3 +1047,6 @@ body:not(.login-page) .top{isolation:isolate}
   :root[lang="ur"] body:not(.login-page) .tools{gap:3px}
   :root[lang="ur"] body:not(.login-page) .round-btn{width:33px;height:33px;min-width:33px}
 }
+
+/* Keep embedded English words and identifiers readable left-to-right in Urdu RTL text. */
+:root[lang="ur"] .urdu-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;text-align:left}
