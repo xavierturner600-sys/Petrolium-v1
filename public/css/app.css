@@ -942,3 +942,28 @@ body:not(.login-page) .top{isolation:isolate}
   from{transform:scaleX(.12);opacity:.35}
   to{transform:scaleX(1);opacity:1}
 }
+
+
+/* Urdu language support: scoped to the selected language; English styling is unchanged. */
+.lang-btn{min-width:42px;padding:0 9px;font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",sans-serif;font-size:13px;line-height:1}
+:root[lang="ur"]{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",Tahoma,sans-serif}
+:root[lang="ur"] body{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.9}
+:root[lang="ur"] .brand{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",sans-serif;font-size:19px;line-height:1.7}
+:root[lang="ur"] .top,:root[lang="ur"] .tools,:root[lang="ur"] .shell,:root[lang="ur"] .side__head,
+:root[lang="ur"] .tab,:root[lang="ur"] .toolbar,:root[lang="ur"] .card__head,
+:root[lang="ur"] .modal__head,:root[lang="ur"] .modal__foot{direction:rtl}
+:root[lang="ur"] .tab,:root[lang="ur"] .side__label,:root[lang="ur"] .side__foot,
+:root[lang="ur"] .field,:root[lang="ur"] .card__title,:root[lang="ur"] .view__title,
+:root[lang="ur"] .hello__title,:root[lang="ur"] .muted,:root[lang="ur"] .empty,
+:root[lang="ur"] .modal__body,:root[lang="ur"] #view{text-align:right}
+:root[lang="ur"] .tabs__group{text-align:right;padding-right:14px;padding-left:8px}
+:root[lang="ur"] .tab{justify-content:flex-start}
+:root[lang="ur"] table{direction:rtl}
+:root[lang="ur"] th,:root[lang="ur"] td{text-align:right}
+:root[lang="ur"] input,:root[lang="ur"] select,:root[lang="ur"] textarea{text-align:right;direction:rtl}
+:root[lang="ur"] .field input[type="number"],:root[lang="ur"] .field input[type="date"],
+:root[lang="ur"] input[type="number"],:root[lang="ur"] input[type="date"]{direction:ltr;text-align:left}
+:root[lang="ur"] .brand__logo{margin-left:2px;margin-right:0}
+:root[lang="ur"] .acc__head{direction:rtl;text-align:right}
+:root[lang="ur"] .steps{padding-right:22px;padding-left:0}
+:root[lang="ur"] .hello__title,:root[lang="ur"] .view__title,:root[lang="ur"] .card__title{line-height:1.9}
