@@ -413,11 +413,20 @@ function enter(root, mode) {
   tl.from($$(".liq", root), { y: 160, duration: 1.5 }, .25);
   if (full) tl.from($$("tbody tr", root).slice(0, 24), { opacity: 0, x: -10, duration: .5, stagger: .02 }, .35);
 }
-function movePill(animate) {
-  const a = $(".tab.is-active"); if (!a) return;
-  const vert = getComputedStyle($("#tabs")).flexDirection === "column", p = { x: a.offsetLeft, y: a.offsetTop, width: a.offsetWidth, height: a.offsetHeight };
-  if (vert) p.x = a.offsetLeft;
-  animate && !RM ? gsap.to("#pill", Object.assign({ duration: .5, ease: "power3.out" }, p)) : gsap.set("#pill", p);
+function movePillTo(a, animate) {
+  if (!a || !$("#pill") || !window.gsap) return;
+  const p = { x: a.offsetLeft, y: a.offsetTop, width: a.offsetWidth, height: a.offsetHeight };
+  animate && !RM ? gsap.to("#pill", Object.assign({ duration: .32, ease: "power3.out", overwrite: true }, p)) : gsap.set("#pill", p);
+}
+function movePill(animate) { movePillTo($(".tab.is-active"), animate); }
+const tabsNav = $("#tabs");
+if (tabsNav) {
+  tabsNav.addEventListener("pointerover", e => {
+    if (matchMedia("(max-width:900px)").matches) return;
+    const tab = e.target.closest(".tab");
+    if (tab && tabsNav.contains(tab)) movePillTo(tab, true);
+  });
+  tabsNav.addEventListener("pointerleave", () => movePill(true));
 }
 function toast(msg, bad) {
   const t = $("#toast"); t.textContent = msg; t.classList.toggle("bad", !!bad);
