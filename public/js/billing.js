@@ -57,6 +57,7 @@
       return out;
     }).join("");
   }
+  let udhaarReportFrame = null;
   function openUdhaarList() {
     const rows = CL.list.filter(c => !isPlaceholder(c) && Number(c.balance || 0) > 0.009)
       .slice().sort((x, y) => Number(y.balance || 0) - Number(x.balance || 0));
@@ -67,14 +68,6 @@
     const date = todayKey().split("-").reverse().join("-");
     const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(urduName(c.name)) +
       '</td><td>' + money(c.fuel) + '</td><td>' + money(c.pay) + '</td><td class="balance">' + money(c.balance) + '</td></tr>').join("");
-
-    // Use the browser's native print-to-PDF pipeline. This deliberately avoids
-    // canvas, SVG foreignObject, html2canvas and jsPDF image export, all of which
-    // can fail with cross-origin/tainted-canvas errors on some devices.
-    const frame = document.createElement("iframe");
-    frame.setAttribute("title", "Urdu client balance report");
-    frame.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
-    document.body.appendChild(frame);
 
     const report = '<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>Urdu Udhaar List ' + date + '</title><style>' +
@@ -90,20 +83,25 @@
       '</style></head><body><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date +
       '</div></header><table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' +
       body + '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) +
-      '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table><p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p>' +
-      '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300)};window.onafterprint=function(){setTimeout(function(){parent.postMessage("udhaar-print-finished","*")},250)};<\/script></body></html>';
+      '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table><p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p></body></html>';
 
-    const cleanup = () => { if (frame.isConnected) frame.remove(); };
-    const timer = setTimeout(cleanup, 10 * 60 * 1000);
-    window.addEventListener("message", function done(e) {
-      if (e.data !== "udhaar-print-finished") return;
-      window.removeEventListener("message", done);
-      clearTimeout(timer);
-      cleanup();
+    const old = document.getElementById("udhaarPdfPreview");
+    if (old) old.remove();
+    const panel = document.createElement("section");
+    panel.id = "udhaarPdfPreview";
+    panel.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(12,20,32,.78);display:flex;flex-direction:column;padding:14px;gap:10px";
+    panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;color:#172b45;padding:12px 14px;border-radius:12px"><strong>Urdu PDF report preview</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="udhaarSavePdf" class="dark-btn">Save PDF</button><button type="button" id="udhaarClosePdf" class="chip-btn">Close</button></div></div><iframe title="Urdu PDF report preview" style="width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff"></iframe>';
+    document.body.appendChild(panel);
+    udhaarReportFrame = panel.querySelector("iframe");
+    udhaarReportFrame.srcdoc = report;
+    panel.querySelector("#udhaarSavePdf").addEventListener("click", () => {
+      try {
+        udhaarReportFrame.contentWindow.focus();
+        udhaarReportFrame.contentWindow.print();
+      } catch (err) { toast("Could not open the PDF save dialog. Please try again.", true); }
     });
-    const doc = frame.contentWindow.document;
-    doc.open(); doc.write(report); doc.close();
-    toast("In the print window, choose Save as PDF to save the report");
+    panel.querySelector("#udhaarClosePdf").addEventListener("click", () => { panel.remove(); udhaarReportFrame = null; });
+    toast("Report generated. Review it, then select Save PDF.");
   }
 
   /* ---------------- clients ---------------- */
