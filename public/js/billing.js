@@ -77,12 +77,26 @@
       '<p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p></section>';
     document.body.appendChild(host);
     try {
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
       await loadScript("/vendor/jspdf.umd.min.js");
-      await document.fonts.load('700 18px "Noto Nastaliq Urdu"');
+      try { await document.fonts.load('700 18px "Noto Nastaliq Urdu"'); } catch (_) {}
       await document.fonts.ready;
       const sheet = host.querySelector("#udhaarSheet");
-      const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      // Render the report with the browser's native SVG foreignObject support.
+      // This avoids a third-party CDN dependency (which can be blocked on mobile networks).
+      const width = 794, height = Math.ceil(sheet.scrollHeight);
+      const markup = '<div xmlns="http://www.w3.org/1999/xhtml">' + sheet.outerHTML + '</div>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="' + width + '" height="' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+      const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+      const image = new Image();
+      try {
+        image.src = svgUrl;
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("Could not render Urdu report")); });
+      } finally { URL.revokeObjectURL(svgUrl); }
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2; canvas.height = height * 2;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       const pageW = 190, pageH = 273;
