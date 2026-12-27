@@ -39,26 +39,73 @@
 
 
   /* ---------------- Urdu current udhaar list PDF ---------------- */
-  function openUdhaarList() {
+  function urduName(value) {
+    const words = String(value || "").trim().split(/(\s+)/);
+    const pairs = { kh:"خ", gh:"غ", sh:"ش", ch:"چ", zh:"ژ", th:"تھ", ph:"ف", bh:"بھ", dh:"دھ", aa:"ا", ee:"ی", oo:"و", ou:"و", ai:"ے", ay:"ے" };
+    const chars = { a:"ا", b:"ب", c:"ک", d:"د", e:"ے", f:"ف", g:"گ", h:"ہ", i:"ی", j:"ج", k:"ک", l:"ل", m:"م", n:"ن", o:"و", p:"پ", q:"ق", r:"ر", s:"س", t:"ٹ", u:"و", v:"و", w:"و", x:"کس", y:"ی", z:"ز" };
+    return words.map(word => {
+      if (/^\s+$/.test(word)) return word;
+      if (!/[A-Za-z]/.test(word)) return word;
+      let out = "";
+      for (let i = 0; i < word.length;) {
+        const pair = word.slice(i, i + 2).toLowerCase();
+        if (pairs[pair]) { out += pairs[pair]; i += 2; continue; }
+        const ch = word[i], low = ch.toLowerCase();
+        out += chars[low] || ch;
+        i++;
+      }
+      return out;
+    }).join("");
+  }
+  async function openUdhaarList() {
     const rows = CL.list.filter(c => !isPlaceholder(c) && Number(c.balance || 0) > 0.009)
       .slice().sort((x, y) => Number(y.balance || 0) - Number(x.balance || 0));
-    if (!rows.length) { toast("No outstanding client balances to print"); return; }
-    const w = window.open("", "_blank");
-    if (!w) { toast("Please allow pop-ups to generate the PDF", true); return; }
-    const sum = key => rows.reduce((n, c) => n + Number(c[key] || 0), 0);
+    if (!rows.length) { toast("No outstanding client balances to download"); return; }
     const money = v => Math.round(Number(v) || 0).toLocaleString("en-US");
+    const sum = key => rows.reduce((n, c) => n + Number(c[key] || 0), 0);
     const date = todayKey().split("-").reverse().join("-");
-    const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(c.name) +
+    const host = document.createElement("div");
+    host.dir = "rtl";
+    host.lang = "ur";
+    host.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1";
+    const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(urduName(c.name)) +
       '</td><td>' + money(c.fuel) + '</td><td>' + money(c.pay) + '</td><td class="balance">' + money(c.balance) + '</td></tr>').join("");
-    const html = '<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>پٹرول پمپ بقایا جات - ' + date + '</title><link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">' +
-      '<style>*{box-sizing:border-box}body{font-family:"Noto Nastaliq Urdu",serif;color:#172b45;margin:0;padding:22px;background:#fff}header{text-align:center;margin:0 0 18px}h1{font-size:25px;margin:0 0 4px;font-weight:700}h2{font-size:18px;margin:0 0 5px}.date{font-size:13px;color:#333}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:7px 6px;text-align:center;vertical-align:middle}thead th{background:#203d61;color:white;font-weight:700}tbody tr:nth-child(even){background:#f0f3f8}.name{text-align:right;width:30%;font-weight:700}.balance{color:#a62f50;font-weight:700}tfoot td{background:#203d61;color:white;font-weight:700}.note{text-align:center;font-size:11px;color:#667;margin-top:12px}@page{size:A4 portrait;margin:12mm}@media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body>' +
-      '<header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date + '</div></header>' +
-      '<table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">دیا گیا تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' + body +
+    host.innerHTML = '<style>@import url("https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap");*{box-sizing:border-box}#udhaarSheet{font-family:"Noto Nastaliq Urdu",serif;color:#172b45;background:#fff;padding:34px 38px;width:794px}header{text-align:center;margin:0 0 22px}h1{font-size:27px;margin:0 0 5px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle}thead th{background:#203d61;color:white;font-weight:700}tbody tr:nth-child(even){background:#f0f3f8}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}tfoot td{background:#203d61;color:white;font-weight:700}.note{text-align:center;font-size:11px;color:#667;margin-top:15px}</style>' +
+      '<section id="udhaarSheet"><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date + '</div></header>' +
+      '<table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' + body +
       '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) + '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table>' +
-      '<p class="note">یہ فہرست آج کی تاریخ کے فعال کلائنٹس کے موجودہ بقایا بیلنس کے مطابق ترتیب دی گئی ہے۔</p>' +
-      '<script>window.addEventListener("load",function(){document.fonts.ready.then(function(){setTimeout(function(){window.focus();window.print()},500)})})<\\/script></body></html>';
-    w.document.open(); w.document.write(html); w.document.close();
+      '<p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p></section>';
+    document.body.appendChild(host);
+    try {
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+      await loadScript("/vendor/jspdf.umd.min.js");
+      await document.fonts.load('700 18px "Noto Nastaliq Urdu"');
+      await document.fonts.ready;
+      const sheet = host.querySelector("#udhaarSheet");
+      const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pageW = 190, pageH = 273;
+      const sliceH = Math.floor(canvas.width * pageH / pageW);
+      let y = 0, page = 0;
+      while (y < canvas.height) {
+        const h = Math.min(sliceH, canvas.height - y);
+        const part = document.createElement("canvas");
+        part.width = canvas.width; part.height = h;
+        part.getContext("2d").drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (page) pdf.addPage();
+        pdf.addImage(part.toDataURL("image/jpeg", 0.94), "JPEG", 10, 12, pageW, h * pageW / canvas.width, undefined, "FAST");
+        y += h; page++;
+      }
+      const blob = pdf.output("blob");
+      const filename = "Urdu_Udhaar_List_" + todayKey() + ".pdf";
+      download(blob, filename);
+      toast("Urdu client PDF downloaded");
+    } catch (e) {
+      toast("PDF could not be generated: " + e.message, true);
+    } finally {
+      host.remove();
+    }
   }
 
   /* ---------------- clients ---------------- */
