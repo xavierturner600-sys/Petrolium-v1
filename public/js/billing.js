@@ -57,67 +57,53 @@
       return out;
     }).join("");
   }
-  async function openUdhaarList() {
+  function openUdhaarList() {
     const rows = CL.list.filter(c => !isPlaceholder(c) && Number(c.balance || 0) > 0.009)
       .slice().sort((x, y) => Number(y.balance || 0) - Number(x.balance || 0));
-    if (!rows.length) { toast("No outstanding client balances to download"); return; }
+    if (!rows.length) { toast("No outstanding client balances to print"); return; }
+
     const money = v => Math.round(Number(v) || 0).toLocaleString("en-US");
     const sum = key => rows.reduce((n, c) => n + Number(c[key] || 0), 0);
     const date = todayKey().split("-").reverse().join("-");
-    const host = document.createElement("div");
-    host.dir = "rtl";
-    host.lang = "ur";
-    host.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1";
     const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(urduName(c.name)) +
       '</td><td>' + money(c.fuel) + '</td><td>' + money(c.pay) + '</td><td class="balance">' + money(c.balance) + '</td></tr>').join("");
-    host.innerHTML = '<style>*{box-sizing:border-box}#udhaarSheet{font-family:"Nirmala UI","Noto Nastaliq Urdu",Arial,serif;color:#172b45;background:#fff;padding:34px 38px;width:794px}header{text-align:center;margin:0 0 22px}h1{font-size:27px;margin:0 0 5px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle}thead th{background:#203d61;color:white;font-weight:700}tbody tr:nth-child(even){background:#f0f3f8}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}tfoot td{background:#203d61;color:white;font-weight:700}.note{text-align:center;font-size:11px;color:#667;margin-top:15px}</style>' +
-      '<section id="udhaarSheet"><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date + '</div></header>' +
-      '<table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' + body +
-      '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) + '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table>' +
-      '<p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p></section>';
-    document.body.appendChild(host);
-    try {
-      await loadScript("/vendor/jspdf.umd.min.js");
-      const sheet = host.querySelector("#udhaarSheet");
-      // Render the report with the browser's native SVG foreignObject support.
-      // This avoids a third-party CDN dependency (which can be blocked on mobile networks).
-      const width = 794, height = Math.ceil(sheet.scrollHeight);
-      const markup = '<div xmlns="http://www.w3.org/1999/xhtml">' + sheet.outerHTML + '</div>';
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="' + width + '" height="' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
-      const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-      const image = new Image();
-      try {
-        image.src = svgUrl;
-        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("Could not render Urdu report")); });
-      } finally { URL.revokeObjectURL(svgUrl); }
-      const canvas = document.createElement("canvas");
-      canvas.width = width * 2; canvas.height = height * 2;
-      const context = canvas.getContext("2d");
-      context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      const pageW = 190, pageH = 273;
-      const sliceH = Math.floor(canvas.width * pageH / pageW);
-      let y = 0, page = 0;
-      while (y < canvas.height) {
-        const h = Math.min(sliceH, canvas.height - y);
-        const part = document.createElement("canvas");
-        part.width = canvas.width; part.height = h;
-        part.getContext("2d").drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-        if (page) pdf.addPage();
-        pdf.addImage(part.toDataURL("image/jpeg", 0.94), "JPEG", 10, 12, pageW, h * pageW / canvas.width, undefined, "FAST");
-        y += h; page++;
-      }
-      const blob = pdf.output("blob");
-      const filename = "Urdu_Udhaar_List_" + todayKey() + ".pdf";
-      download(blob, filename);
-      toast("Urdu client PDF downloaded");
-    } catch (e) {
-      toast("PDF could not be generated: " + e.message, true);
-    } finally {
-      host.remove();
-    }
+
+    // Use the browser's native print-to-PDF pipeline. This deliberately avoids
+    // canvas, SVG foreignObject, html2canvas and jsPDF image export, all of which
+    // can fail with cross-origin/tainted-canvas errors on some devices.
+    const frame = document.createElement("iframe");
+    frame.setAttribute("title", "Urdu client balance report");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+    document.body.appendChild(frame);
+
+    const report = '<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Urdu Udhaar List ' + date + '</title><style>' +
+      '*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#172b45}' +
+      'body{font-family:"Nirmala UI","Noto Nastaliq Urdu",serif;padding:24px;direction:rtl}' +
+      'header{text-align:center;margin:0 0 18px}h1{font-size:25px;margin:0 0 6px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}' +
+      'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle;overflow-wrap:anywhere}' +
+      'thead{display:table-header-group}thead th{background:#203d61!important;color:#fff!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'tbody tr:nth-child(even){background:#f0f3f8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}' +
+      'tfoot{display:table-row-group}tfoot td{background:#203d61!important;color:#fff!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.note{text-align:center;font-size:11px;color:#667;margin-top:14px}' +
+      '@page{size:A4 portrait;margin:12mm} @media print{body{padding:0}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}}' +
+      '</style></head><body><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date +
+      '</div></header><table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' +
+      body + '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) +
+      '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table><p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p>' +
+      '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300)};window.onafterprint=function(){setTimeout(function(){parent.postMessage("udhaar-print-finished","*")},250)};<\/script></body></html>';
+
+    const cleanup = () => { if (frame.isConnected) frame.remove(); };
+    const timer = setTimeout(cleanup, 10 * 60 * 1000);
+    window.addEventListener("message", function done(e) {
+      if (e.data !== "udhaar-print-finished") return;
+      window.removeEventListener("message", done);
+      clearTimeout(timer);
+      cleanup();
+    });
+    const doc = frame.contentWindow.document;
+    doc.open(); doc.write(report); doc.close();
+    toast("In the print window, choose Save as PDF to save the report");
   }
 
   /* ---------------- clients ---------------- */
