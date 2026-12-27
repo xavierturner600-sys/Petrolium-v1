@@ -38,72 +38,6 @@
   };
 
 
-  /* ---------------- Urdu current udhaar list PDF ---------------- */
-  function urduName(value) {
-    const words = String(value || "").trim().split(/(\s+)/);
-    const pairs = { kh:"خ", gh:"غ", sh:"ش", ch:"چ", zh:"ژ", th:"تھ", ph:"ف", bh:"بھ", dh:"دھ", aa:"ا", ee:"ی", oo:"و", ou:"و", ai:"ے", ay:"ے" };
-    const chars = { a:"ا", b:"ب", c:"ک", d:"د", e:"ے", f:"ف", g:"گ", h:"ہ", i:"ی", j:"ج", k:"ک", l:"ل", m:"م", n:"ن", o:"و", p:"پ", q:"ق", r:"ر", s:"س", t:"ٹ", u:"و", v:"و", w:"و", x:"کس", y:"ی", z:"ز" };
-    return words.map(word => {
-      if (/^\s+$/.test(word)) return word;
-      if (!/[A-Za-z]/.test(word)) return word;
-      let out = "";
-      for (let i = 0; i < word.length;) {
-        const pair = word.slice(i, i + 2).toLowerCase();
-        if (pairs[pair]) { out += pairs[pair]; i += 2; continue; }
-        const ch = word[i], low = ch.toLowerCase();
-        out += chars[low] || ch;
-        i++;
-      }
-      return out;
-    }).join("");
-  }
-  let udhaarReportFrame = null;
-  function openUdhaarList() {
-    const rows = CL.list.filter(c => !isPlaceholder(c) && Number(c.balance || 0) > 0.009)
-      .slice().sort((x, y) => Number(y.balance || 0) - Number(x.balance || 0));
-    if (!rows.length) { toast("No outstanding client balances to print"); return; }
-
-    const money = v => Math.round(Number(v) || 0).toLocaleString("en-US");
-    const sum = key => rows.reduce((n, c) => n + Number(c[key] || 0), 0);
-    const date = todayKey().split("-").reverse().join("-");
-    const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(urduName(c.name)) +
-      '</td><td>' + money(c.fuel) + '</td><td>' + money(c.pay) + '</td><td class="balance">' + money(c.balance) + '</td></tr>').join("");
-
-    const report = '<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>Urdu Udhaar List ' + date + '</title><style>' +
-      '*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#172b45}' +
-      'body{font-family:"Nirmala UI","Noto Nastaliq Urdu",serif;padding:24px;direction:rtl}' +
-      'header{text-align:center;margin:0 0 18px}h1{font-size:25px;margin:0 0 6px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}' +
-      'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle;overflow-wrap:anywhere}' +
-      'thead{display:table-header-group}thead th{background:#203d61!important;color:#fff!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      'tbody tr:nth-child(even){background:#f0f3f8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}' +
-      'tfoot{display:table-row-group}tfoot td{background:#203d61!important;color:#fff!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.note{text-align:center;font-size:11px;color:#667;margin-top:14px}' +
-      '@page{size:A4 portrait;margin:12mm} @media print{body{padding:0}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}}' +
-      '</style></head><body><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date +
-      '</div></header><table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' +
-      body + '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) +
-      '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table><p class="note">یہ فہرست آج کی تاریخ کے موجودہ بقایا بیلنس کے مطابق زیادہ سے کم ترتیب دی گئی ہے۔</p></body></html>';
-
-    const old = document.getElementById("udhaarPdfPreview");
-    if (old) old.remove();
-    const panel = document.createElement("section");
-    panel.id = "udhaarPdfPreview";
-    panel.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(12,20,32,.78);display:flex;flex-direction:column;padding:14px;gap:10px";
-    panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;color:#172b45;padding:12px 14px;border-radius:12px"><strong>Urdu PDF report preview</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="udhaarSavePdf" class="dark-btn">Save PDF</button><button type="button" id="udhaarClosePdf" class="chip-btn">Close</button></div></div><iframe title="Urdu PDF report preview" style="width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff"></iframe>';
-    document.body.appendChild(panel);
-    udhaarReportFrame = panel.querySelector("iframe");
-    udhaarReportFrame.srcdoc = report;
-    panel.querySelector("#udhaarSavePdf").addEventListener("click", () => {
-      try {
-        udhaarReportFrame.contentWindow.focus();
-        udhaarReportFrame.contentWindow.print();
-      } catch (err) { toast("Could not open the PDF save dialog. Please try again.", true); }
-    });
-    panel.querySelector("#udhaarClosePdf").addEventListener("click", () => { panel.remove(); udhaarReportFrame = null; });
-    toast("Report generated. Review it, then select Save PDF.");
-  }
-
   /* ---------------- clients ---------------- */
   const isPlaceholder = c => /^client\s+\d+$/i.test(String(c.name || "").trim()) && !Number(c.balance || 0) && !Number(c.fuel || 0) && !Number(c.pay || 0) && !Number(c.opening_balance || 0);
   const clientRows = (list, q) => { q = (q || "").trim().toLowerCase(); return list.filter(c => !isPlaceholder(c) && (!q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q))).slice().sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0)); };
@@ -114,7 +48,7 @@
     CL.list = (await api("/api/clients")).clients.filter(c => !isPlaceholder(c));
     const balanceTotal = CL.list.reduce((a, c) => a + Number(c.balance || 0), 0);
     return title("Clients") + '<dl class="stats pstats">' + stat("Active clients", cnt(CL.list.length)) + stat("Total balance", nf0(balanceTotal), 1) + "</dl>" +
-      '<div class="toolbar" style="margin:0 0 14px"><button class="dark-btn" id="udhaarPdf">Generate Urdu Bill PDF</button></div>' + '<article class="card" data-card><div class="reno-tools"><input class="search" id="clQ" type="search" placeholder="Search client or phone" maxlength="60"></div><div id="clList">' + clientTable(clientRows(CL.list, "")) + "</div></article>" +
+      '<article class="card" data-card><div class="reno-tools"><input class="search" id="clQ" type="search" placeholder="Search client or phone" maxlength="60"></div><div id="clList">' + clientTable(clientRows(CL.list, "")) + "</div></article>" +
       (isAdmin() ? '<article class="card" data-card style="margin-top:18px"><header class="card__head"><h2 class="card__title">Add a new client</h2></header><form class="form" id="addClient" novalidate>' + fld("name", "Client name", { type: "text", max: 120, req: 1 }) +
         fld("phone", "Phone (WhatsApp, e.g. 923001234567)", { type: "text", max: 20 }) + '<label class="field">Opening balance (Rs)<input name="opening_balance" type="number" step="0.01" value="0"></label><div class="form__foot"><button class="dark-btn" type="submit">Add client</button><span class="form__err" id="acErr" role="alert"></span></div></form></article>' : "");
   };
@@ -227,7 +161,6 @@
     clients: {
       click: guard(async e => {
         const t = e.target, r = t.closest("[data-cid]"), b = t.closest("button");
-        if (b && b.id === "udhaarPdf") { openUdhaarList(); return; }
         if (b && b.dataset.act === "cl-back") { S.clientId = null; return render("light"); }
         if (b && b.dataset.act === "cl-bill") { S.billClient = +b.dataset.id; location.hash = "bill"; return; }
         if (b && b.dataset.deltx) { if (!confirm("Delete this entry? This cannot be undone.")) return; await api("/api/transactions/" + b.dataset.deltx, { method: "DELETE" }); toast("Entry deleted"); return render(null); }
