@@ -70,7 +70,7 @@
     host.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1";
     const body = rows.map((c, i) => '<tr><td>' + (i + 1) + '</td><td class="name">' + esc(urduName(c.name)) +
       '</td><td>' + money(c.fuel) + '</td><td>' + money(c.pay) + '</td><td class="balance">' + money(c.balance) + '</td></tr>').join("");
-    host.innerHTML = '<style>@import url("https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap");*{box-sizing:border-box}#udhaarSheet{font-family:"Noto Nastaliq Urdu",serif;color:#172b45;background:#fff;padding:34px 38px;width:794px}header{text-align:center;margin:0 0 22px}h1{font-size:27px;margin:0 0 5px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle}thead th{background:#203d61;color:white;font-weight:700}tbody tr:nth-child(even){background:#f0f3f8}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}tfoot td{background:#203d61;color:white;font-weight:700}.note{text-align:center;font-size:11px;color:#667;margin-top:15px}</style>' +
+    host.innerHTML = '<style>*{box-sizing:border-box}#udhaarSheet{font-family:"Nirmala UI","Noto Nastaliq Urdu",Arial,serif;color:#172b45;background:#fff;padding:34px 38px;width:794px}header{text-align:center;margin:0 0 22px}h1{font-size:27px;margin:0 0 5px;font-weight:700}h2{font-size:19px;margin:0 0 6px}.date{font-size:14px;color:#333}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}th,td{border:1px solid #aeb5bf;padding:8px 6px;text-align:center;vertical-align:middle}thead th{background:#203d61;color:white;font-weight:700}tbody tr:nth-child(even){background:#f0f3f8}.name{text-align:right;font-weight:700;direction:rtl}.balance{color:#a62f50;font-weight:700}tfoot td{background:#203d61;color:white;font-weight:700}.note{text-align:center;font-size:11px;color:#667;margin-top:15px}</style>' +
       '<section id="udhaarSheet"><header><h1>بسم اللہ مصطفیٰ پٹرولیم</h1><h2>پٹرول پمپ بقایا جات</h2><div class="date">تاریخ: ' + date + '</div></header>' +
       '<table><thead><tr><th style="width:7%">نمبر</th><th style="width:30%">کلائنٹ کا نام</th><th style="width:23%">کل تیل (روپے)</th><th style="width:20%">وصولی (روپے)</th><th style="width:20%">بقایا (روپے)</th></tr></thead><tbody>' + body +
       '</tbody><tfoot><tr><td colspan="2">میزان</td><td>' + money(sum("fuel")) + '</td><td>' + money(sum("pay")) + '</td><td>' + money(sum("balance")) + '</td></tr></tfoot></table>' +
@@ -78,8 +78,6 @@
     document.body.appendChild(host);
     try {
       await loadScript("/vendor/jspdf.umd.min.js");
-      try { await document.fonts.load('700 18px "Noto Nastaliq Urdu"'); } catch (_) {}
-      await document.fonts.ready;
       const sheet = host.querySelector("#udhaarSheet");
       // Render the report with the browser's native SVG foreignObject support.
       // This avoids a third-party CDN dependency (which can be blocked on mobile networks).
