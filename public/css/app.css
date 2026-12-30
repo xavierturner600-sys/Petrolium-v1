@@ -945,3 +945,14 @@ body:not(.login-page) .top{isolation:isolate}
 
 
 /* Urdu language support: all adjustments are scoped to Urdu; English layout remains unchanged. */
+
+
+/* Fuel purchases: keep the summary and records cleanly aligned. */
+.purch-summary{grid-column:1/-1;min-width:0}
+.purch-summary__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;row-gap:2px;align-items:stretch}
+.purch-summary__grid .kv{min-width:0;align-items:center;gap:12px;padding:12px 2px}
+.purch-summary__grid .kv>span{min-width:0;color:var(--mute)}
+.purch-summary__grid .kv>b{flex:0 0 auto;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.purch-summary+.card{min-width:0}
+@media(max-width:900px){.purch-summary__grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}}
+@media(max-width:560px){.purch-summary__grid{grid-template-columns:minmax(0,1fr);column-gap:0}.purch-summary__grid .kv{padding:10px 0}}
