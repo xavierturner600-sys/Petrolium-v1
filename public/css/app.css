@@ -982,3 +982,32 @@ body:not(.login-page) .top{isolation:isolate}
 @keyframes va-pulse{50%{box-shadow:0 0 0 5px rgba(79,176,105,.16)}}
 @media(max-width:600px){.voice-assistant{right:12px;bottom:14px}.va-panel{bottom:58px;right:-2px}.va-launch{padding:11px 14px;font-size:13px}}
 \n.va-listen{display:block;margin-top:8px;border:1px solid var(--plate-edge);border-radius:8px;padding:5px 9px;background:var(--plate);color:var(--ink);font-size:11px;cursor:pointer}\n
+
+/* Voice-only assistant: no keyboard, text input, language selector or send form. */
+.voice-assistant{position:fixed;right:22px;bottom:22px;z-index:120;font-family:inherit}
+.va-launch{display:flex;align-items:center;gap:10px;padding:13px 19px;border:1px solid var(--plate-edge);border-radius:999px;background:var(--btn);color:var(--btn-ink);font-weight:700;cursor:pointer;box-shadow:0 9px 28px rgba(0,0,0,.24)}
+.va-launch span:first-child{font-size:20px}
+.va-panel{position:absolute;right:0;bottom:64px;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 110px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--plate-edge);border-radius:22px;background:var(--card-s);color:var(--ink);box-shadow:0 20px 65px rgba(0,0,0,.34)}
+.va-panel.hidden{display:none!important}
+.va-head{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;background:var(--plate);border-bottom:1px solid var(--plate-edge)}
+.va-head strong,.va-head small{display:block}.va-head strong{font-size:15px}.va-head small{font-size:11px;color:var(--mute);margin-top:4px}
+.va-close{border:0;background:transparent;color:var(--ink);font-size:27px;cursor:pointer}
+.va-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px 18px;text-align:center}
+.va-orb{width:108px;height:108px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#a5e8b6,#3a9b5c 58%,#176333);color:white;font-size:42px;box-shadow:0 12px 35px rgba(40,145,78,.28),inset 0 2px 8px rgba(255,255,255,.35);transition:transform .25s ease}
+.va-orb.active{animation:va-orb-pulse 1.5s ease-in-out infinite}
+.va-status{font-size:15px;color:var(--ink)}
+.va-hint{max-width:290px;margin:0;color:var(--mute);font-size:12px;line-height:1.6}
+.va-transcript{width:100%;max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:8px;text-align:start}
+.va-line{padding:9px 11px;border-radius:11px;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.va-question{align-self:flex-end;background:var(--acc-bg);color:var(--acc-ink)}
+.va-answer{align-self:stretch;background:var(--well);border:1px solid var(--plate-edge);color:var(--ink)}
+.va-error{align-self:stretch;background:rgba(179,38,30,.12);color:var(--bad)}
+.va-line[dir=rtl]{text-align:right}
+.va-mic{display:flex;align-items:center;justify-content:center;gap:10px;min-width:190px;padding:14px 22px;border:0;border-radius:999px;background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 7px 20px rgba(0,0,0,.2)}
+.va-mic-icon{font-size:21px}
+.va-mic.listening{outline:4px solid rgba(79,176,105,.24);animation:va-pulse 1.2s infinite}
+.va-mic:disabled{opacity:.5;cursor:not-allowed}
+.va-stop{border:0;background:transparent;color:var(--mute);font-size:12px;text-decoration:underline;cursor:pointer;padding:5px}
+@keyframes va-pulse{50%{box-shadow:0 0 0 9px rgba(79,176,105,.12)}}
+@keyframes va-orb-pulse{50%{transform:scale(1.06);box-shadow:0 14px 42px rgba(40,145,78,.4),inset 0 2px 8px rgba(255,255,255,.35)}}
+@media(max-width:600px){.voice-assistant{right:12px;bottom:14px}.va-panel{right:-2px;bottom:60px;height:min(590px,calc(100dvh - 95px))}.va-launch{padding:11px 15px;font-size:13px}}
