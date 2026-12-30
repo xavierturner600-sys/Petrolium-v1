@@ -37,7 +37,7 @@ export default {
 async function assistantAnswer(DB, env, sess, q, canView) {
   if (!env.GEMINI_API_KEY) bad('Gemini is not connected yet. Add GEMINI_API_KEY as a Cloudflare Worker secret.',503);
   const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
-  const schema={type:'OBJECT',properties:{intent:{type:'STRING',enum:['stock','sales','purchases','cash','bank','service','credit','overview','unknown']},fuel:{type:'STRING',enum:['all','petrol','diesel']},period:{type:'STRING',enum:['today','yesterday','last7','thismonth','all']},language:{type:'STRING',enum:['urdu','roman_urdu','english']}},required:['intent','fuel','period','language']};
+  const schema={type:'OBJECT',properties:{intent:{type:'STRING',enum:['stock','sales','purchases','cash','bank','service','credit','overview','latest_sale','unknown']},fuel:{type:'STRING',enum:['all','petrol','diesel']},period:{type:'STRING',enum:['today','yesterday','last7','thismonth','all']},language:{type:'STRING',enum:['urdu','roman_urdu','english']}},required:['intent','fuel','period','language']};
   async function askGemini(prompt,structured=false){
     const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:structured?{temperature:0,responseMimeType:'application/json',responseSchema:schema}:{temperature:0.25}}),signal:AbortSignal.timeout(25000)});
     if(!r.ok){const detail=await r.text();console.error('Gemini error',r.status,detail.slice(0,300));if(r.status===429)bad('Gemini free-tier limit reached. Try again shortly.',429);if(r.status===401||r.status===403)bad('Gemini API key is invalid. Check it in Google AI Studio.',502);bad('Gemini is temporarily unavailable. Please try again.',502);}
@@ -51,12 +51,19 @@ async function assistantAnswer(DB, env, sess, q, canView) {
       'intent meanings: overview = user asks for everything, full report, complete summary, dashboard overview, monthly overview, December overview, total business, or several business figures together; '+
       'sales = only fuel sales; purchases = fuel purchases; cash = cash credit received; bank = bank/account receipts; service = service station income only; credit = credit-client balances; stock = latest dip stock. '+
       'If user says "tell me everything", "everything of December", "December overview", "poori report", "sab kuch", "mukammal tafseel", "December ka overview", classify overview. '+
+      'latest_sale examples: last sale, latest sale, most recent sale, akhri sale, aakhri sale, آخری سیل, sab se aakhri sale. '+
+      'Yesterday/previous-day examples: last day sale, last days sale, previous day, day before today, yesterday, kal ki sale, guzray kal ka hisaab, گزشتہ دن, کل کی سیل. '+
+      'Do not confuse last sale (latest individual entry) with last day sale (yesterday total). '+
       'fuel: all, petrol, diesel. period: today, yesterday, last7, thismonth, all. language: urdu, roman_urdu, english. '+
       '"kal"/"کل" means yesterday, "aaj"/"آج" means today. If a month name is mentioned and it is the current month, use thismonth; December 2026 is the current month. '+
       'Pakistan date: '+today+'. User question: '+q,true
     ));
   }catch(e){if(e instanceof HttpError)throw e;console.error(e);bad('I could not interpret the question. Please try again.',502);}
   const lower=q.toLowerCase();
+  const latestSaleQ=/(last (recorded )?sale|latest sale|most recent sale|akhri sale|aakhri sale|akhir(i|y) sale|آخری\s*سیل|سب سے آخری سیل)/i.test(q);
+  const yesterdayQ=/(last day'?s? sale|sale of (the )?last day|previous day|day before (today|now)|yesterday|kal ki sale|kal ka hisaab|guzray kal|گزشتہ دن|کل کی سیل|پچھلے دن کی سیل)/i.test(q);
+  if(latestSaleQ)x.intent='latest_sale';
+  if(yesterdayQ && !latestSaleQ)x.period='yesterday';
   const broadOverview=/(tell me everything|everything (of|about)|full (overview|report|summary)|complete (overview|report|summary)|december overview|monthly overview|overall business|poori report|sab kuch|mukammal tafseel|december ka overview|دسمبر.*(جائزہ|تفصیل)|مکمل.*(رپورٹ|تفصیل)|سب کچھ)/i.test(q);
   if(broadOverview)x.intent='overview';
   const ur=x.language==='urdu',ro=x.language==='roman_urdu',tr=(en,u,r=en)=>ur?u:ro?r:en;
@@ -70,7 +77,13 @@ async function assistantAnswer(DB, env, sess, q, canView) {
   const fuel=x.fuel==='petrol'?'Petrol':x.fuel==='diesel'?'Diesel':null;
   const guard=v=>{if(!canView(v))bad(tr('Your account cannot view this information.','آپ کے اکاؤنٹ کو یہ معلومات دیکھنے کی اجازت نہیں ہے۔','Aap ke account ko ye maloomat dekhne ki ijazat nahi.'),403);};
   let facts={};
-  if(x.intent==='stock'){
+  if(x.intent==='latest_sale'){
+    guard('sales');
+    const r=fuel
+      ? await DB.prepare('SELECT dkey,shift,fuel,lit,amt,oil,service_income,rcash,racc,cashcr FROM sales WHERE fuel=?1 ORDER BY dkey DESC,id DESC LIMIT 1').bind(fuel).first()
+      : await DB.prepare('SELECT dkey,shift,fuel,lit,amt,oil,service_income,rcash,racc,cashcr FROM sales ORDER BY dkey DESC,id DESC LIMIT 1').first();
+    facts=r?{type:'latest_recorded_sale',sale:r,note:'This is the most recently recorded individual sale row, not a total for the day.'}:{no_sales_recorded:true};
+  }else if(x.intent==='stock'){
     guard('dips');
     const r=await DB.prepare('SELECT dkey,timing,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();
     facts=r?{date:r.dkey,timing:r.timing,petrol_litres:r.petrol_stock,diesel_litres:r.diesel_stock,note:'Latest saved dip reading, not live sensor data.'}:{no_saved_stock_reading:true};
@@ -114,7 +127,7 @@ async function assistantAnswer(DB, env, sess, q, canView) {
   }else facts={type:'not_supported_or_unclear'};
   return askGemini(
     'You are the clear, helpful business voice assistant for Bismillah Mustafa Petroleum in Pakistan. '+
-    'Answer the user directly in the same language and script they used. Give a complete, organized spoken report when the intent is complete_business_overview. '+
+    'Answer the user directly in the same language and script they used. For latest_recorded_sale, clearly state the recorded date, shift, fuel type, litres, amount, and any supplied oil/service/receipt values; say it is the latest recorded entry and not necessarily the last transaction in real-world time. For yesterday requests, give the full daily total for yesterday, not the latest individual row. Give a complete, organized spoken report when the intent is complete_business_overview. '+
     'For that report, state the reporting dates first, then Petrol total litres and sales amount, Diesel total litres and sales amount, combined fuel sales litres and amount, oil sales amount, service station income, cash credit received, other cash received, bank/account received, and any supplied purchase, credit-client and latest dip figures. '+
     'Keep these receipt categories separate; do not double-count or combine them as sales. Clearly say when a category is zero. Format amounts in Pakistani rupees and quantities in litres. Do not omit any supplied metric. '+
     'Use only verified database facts. Never invent or estimate figures. If a metric is unavailable, say it is unavailable. Never claim stock is live; dip is the latest saved reading. '+
