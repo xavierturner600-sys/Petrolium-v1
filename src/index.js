@@ -60,6 +60,26 @@ async function assistantAnswer(DB, env, sess, q, canView) {
   else facts={type:'not_supported_or_unclear'};
   return askGemini('You are the conversational AI assistant for Bismillah Mustafa Petroleum in Pakistan. Answer naturally in the same language and script as the user (Urdu, Roman Urdu or English). Use only the verified database facts; never invent figures or claim actions were taken. Currency is Pakistani rupees (Rs), quantities are litres. Clarify stock is the latest saved dip reading, not live sensor data. If facts do not answer the question, say so. User question: '+q+'\nVerified database facts: '+JSON.stringify(facts));
 }
+
+async function assistantVoice(env, text) {
+  if (!env.GEMINI_API_KEY) bad('Gemini is not connected yet. Add GEMINI_API_KEY as a Cloudflare Worker secret.',503);
+  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
+  const r=await fetch(url,{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({
+      contents:[{role:'user',parts:[{text,speechMetadata:{style:'Speak fluent Urdu in a warm, clear, natural Pakistani conversational accent. Sound like a calm, confident, professional male business assistant. Use natural pacing and short pauses. Pronounce Pakistani rupee amounts and fuel quantities clearly.'}}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:'Algieba'}}}
+    }),
+    signal:AbortSignal.timeout(35000)
+  });
+  if(!r.ok){const detail=await r.text();console.error('Gemini TTS error',r.status,detail.slice(0,300));if(r.status===429)bad('Gemini voice limit reached. Try again shortly.',429);bad('Gemini voice is temporarily unavailable. Please try again.',502);}
+  const d=await r.json();
+  const audio=d.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data)?.inlineData;
+  if(!audio?.data)bad('Gemini did not return audio. Please try again.',502);
+  return {audio:audio.data,mimeType:audio.mimeType||'audio/wav'};
+}
+
 const parseJSON = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 
 async function apiRoute(req, env, url) {
@@ -205,6 +225,16 @@ async function apiRoute(req, env, url) {
       if (role === 'dip') bad('This assistant is not available for dip-entry accounts', 403);
       const answer = await assistantAnswer(DB, env, sess, q, canView);
       return json({ answer, speak: true });
+    }
+
+
+    // ================= Gemini natural Urdu voice output =================
+    if (path === 'assistant/voice' && method === 'POST') {
+      if (role === 'dip') bad('This assistant is not available for dip-entry accounts', 403);
+      const b = await body();
+      const text = String(b.text || '').trim().slice(0, 2500);
+      if (!text) bad('There is no answer to speak');
+      return json(await assistantVoice(env, text));
     }
 
     // ================= dashboard =================
