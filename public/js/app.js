@@ -149,7 +149,7 @@ function tankCard(f) {
 
 function purchCard(P) {
   const last = P[P.length - 1];
-  return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Fuel purchases</h2></header>' +
+  return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Purchase summary</h2></header>' +
     kv("Petrol bought", lt(sum(P.filter(r => r.fuel === "Petrol"), "qty"))) + kv("Diesel bought", lt(sum(P.filter(r => r.fuel === "Diesel"), "qty"))) + kv("Purchase cost", rs(sum(P, "cost"))) + kv("Paid", rs(sum(P, "paid"))) + kv("Balance due", rs(sum(P, "due"))) +
     (last ? kv("Last delivery", fmtD(last.key) + " · " + esc(last.fuel)) : "") + "</article>";
 }
@@ -158,7 +158,7 @@ function accCard(Sl) {
   return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Cash flow</h2></header>' + g.map(x => '<section class="cashflow-group"><h3 class="subhead">' + x[0] + '</h3><div class="inner">' + x[1].map(([l, k]) => kv(l, rs(sum(Sl, k)))).join("") + '</div></section>').join("") + '</article>';
 }
 function vOverview() {
-  const D = S.data, Sl = D.sales.filter(r => inR(r.key)), P = D.purch.filter(r => inR(r.key) && !r.opening);
+  const D = S.data, Sl = D.sales.filter(r => inR(r.key));
   const pL = sum(Sl.filter(r => r.fuel === "Petrol"), "lit"), dL = sum(Sl.filter(r => r.fuel === "Diesel"), "lit");
   const tot = sum(Sl, "amt"), days = new Set(Sl.map(r => r.key)).size;
   const h = new Date().getHours(), greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -166,7 +166,7 @@ function vOverview() {
     '<div class="hello__row"><dl class="stats"><div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cash"/></svg>Fuel sale</dt><dd class="stat__num"><small class="pre">Rs</small>' + cnt(tot) + "</dd></div>" +
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-drop"/></svg>Litres sold</dt><dd class="stat__num">' + cnt(pL + dL) + '<small class="post">L</small></dd></div>' +
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cal"/></svg>Days</dt><dd class="stat__num">' + cnt(days) + "</dd></div></dl></div>" + rangeBar() +
-    '<div class="bento">' + tankCard("Petrol") + tankCard("Diesel") + purchCard(P) +
+    '<div class="bento">' + tankCard("Petrol") + tankCard("Diesel") +
     accCard(Sl) + "</div>";
 }
 function vSales() {
@@ -191,7 +191,7 @@ const srcTag = r => '<span class="tag ' + r.src + '">' + (r.src === "web" ? "Add
 const delBtn = r => canDel(r) ? '<button class="x-btn" data-del="' + r.type + ":" + r.id + '">Delete</button>' : "";
 function vPurchases() {
   const rows = S.data.purch.filter(r => inR(r.key)).slice().reverse(), real = rows.filter(r => !r.opening), t = k => sum(real, k);
-  return '<h1 class="view__title" data-split>Fuel purchases</h1>' + rangeBar() + '<div class="card" data-card>' + table([
+  return '<h1 class="view__title" data-split>Fuel purchases</h1>' + rangeBar() + '<div class="bento">' + purchCard(real) + '</div><div class="card" data-card>' + table([
     { h: "Date", l: 1, f: r => fmtD(r.key) }, { h: "Fuel", l: 1, f: r => '<i class="sw sw--' + r.fuel.toLowerCase() + '"></i>' + r.fuel }, { h: "Supplier", l: 1, f: r => esc(r.supplier || "–") },
     { h: "Litres", f: r => fmtN(r.qty) }, { h: "Rate", f: r => r.rate ? r.rate.toFixed(2) : "–" }, { h: "Total cost", f: r => fmtN(r.cost) }, { h: "Paid", f: r => r.paid == null ? "–" : fmtN(r.paid) },
     { h: "Balance", f: r => r.due == null ? "–" : fmtN(r.due) }, { h: "Remarks", l: 1, f: r => esc(r.remarks) }, { h: "Source", l: 1, f: srcTag }, { h: "", f: delBtn }], rows,
