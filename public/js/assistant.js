@@ -77,7 +77,7 @@
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     const mime=String(j.mimeType||"").toLowerCase();
     if(mime.includes("l16")||mime.includes("pcm")){
-      const m=mime.match(/rate=(\\d+)/),rate=m?Number(m[1]):24000;
+      const m=mime.match(/rate=(\d+)/),rate=m?Number(m[1]):24000;
       const count=Math.floor(bytes.length/2),buffer=audioContext.createBuffer(1,count,rate),channel=buffer.getChannelData(0);
       for(let i=0;i<count;i++){let sample=(bytes[i*2]<<8)|bytes[i*2+1];if(sample>=32768)sample-=65536;channel[i]=sample/32768;}
       await new Promise((resolve,reject)=>{const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);source.onended=resolve;try{source.start(0);}catch(e){reject(e);}});
