@@ -35,67 +35,31 @@ export default {
 
 
 async function assistantAnswer(DB, env, sess, q, canView) {
-  const raw = q.toLowerCase().normalize('NFKC').replace(/[؟?!.،,]/g, ' ').replace(/\s+/g, ' ').trim();
-  const urdu = /[\u0600-\u06ff]/.test(q) || /\b(kal|kall|cal|aaj|aj|kitna|kitni|litre|liter|litr|btao|batao|hui|huwa|ka|ki|ke|mein|me|maujuda|mojooda|sel|sell|bika|cash|petrol|diesel|jama|wasool|khareed|kharida|stock)\b/.test(raw);
-  const has = (...words) => words.some(w => raw.includes(w));
-  const today = todayPK(env);
-  let from = '2026-12-01', to = today, period = 'all available records';
-  if (has('yesterday','last day','previous day','گزشتہ روز','کل','kal','kall','cal')) { from = addDays(today,-1); to = from; period = 'yesterday'; }
-  else if (has('today','aaj','aj','آج')) { from = today; to = today; period = 'today'; }
-  else if (has('last 7','7 days','seven days','hafta','ہفتہ','pichlay haftay','گزشتہ ہفتہ')) { from = addDays(today,-6); period = 'last 7 days'; }
-  else if (has('this month','current month','is month','iss mahine','اس مہینے')) { from = today.slice(0,7)+'-01'; period = 'this month'; }
-  const money = n => 'Rs ' + Math.round(Number(n||0)).toLocaleString('en-PK');
-  const litres = n => Math.round(Number(n||0)).toLocaleString('en-PK') + ' litres';
-  const fuel = has('diesel','ڈیزل') ? 'Diesel' : has('petrol','پٹرول','پیٹرول') ? 'Petrol' : null;
-
-  // Stock is taken from the latest saved dip/stock reading, not estimated from sales.
-  const stockIntent = has('stock','maujuda','mojooda','current stock','available fuel','remaining fuel','بقیہ','موجودہ','اسٹاک');
-  if (stockIntent) {
-    if (!canView('dips')) return urdu ? 'آپ کے اکاؤنٹ کو اسٹاک دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view stock information.';
-    const r = await DB.prepare("SELECT dkey, timing, petrol_stock, diesel_stock FROM dips ORDER BY dkey DESC, id DESC LIMIT 1").first();
-    if (!r) return urdu ? 'ابھی تک کوئی ڈِپ یا اسٹاک ریڈنگ محفوظ نہیں کی گئی۔' : 'There is no saved dip or stock reading yet.';
-    const date = r.dkey || '';
-    if (fuel === 'Petrol') return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق پیٹرول کا اسٹاک '+litres(r.petrol_stock)+' ہے۔' : 'According to the latest reading ('+date+'), current petrol stock is '+litres(r.petrol_stock)+'.';
-    if (fuel === 'Diesel') return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق ڈیزل کا اسٹاک '+litres(r.diesel_stock)+' ہے۔' : 'According to the latest reading ('+date+'), current diesel stock is '+litres(r.diesel_stock)+'.';
-    return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق پیٹرول اسٹاک '+litres(r.petrol_stock)+' اور ڈیزل اسٹاک '+litres(r.diesel_stock)+' ہے۔' : 'According to the latest reading ('+date+'), petrol stock is '+litres(r.petrol_stock)+' and diesel stock is '+litres(r.diesel_stock)+'.';
+  if (!env.GEMINI_API_KEY) bad('Gemini is not connected yet. Add GEMINI_API_KEY as a Cloudflare Worker secret.',503);
+  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
+  const schema={type:'OBJECT',properties:{intent:{type:'STRING',enum:['stock','sales','purchases','cash','bank','service','credit','overview','unknown']},fuel:{type:'STRING',enum:['all','petrol','diesel']},period:{type:'STRING',enum:['today','yesterday','last7','thismonth','all']},language:{type:'STRING',enum:['urdu','roman_urdu','english']}},required:['intent','fuel','period','language']};
+  async function askGemini(prompt,structured=false){
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:structured?{temperature:0.1,responseMimeType:'application/json',responseSchema:schema}:{temperature:0.35}}),signal:AbortSignal.timeout(25000)});
+    if(!r.ok){const detail=await r.text();console.error('Gemini error',r.status,detail.slice(0,300));if(r.status===429)bad('Gemini free-tier limit reached. Try again shortly.',429);if(r.status===401||r.status===403)bad('Gemini API key is invalid. Check it in Google AI Studio.',502);bad('Gemini is temporarily unavailable. Please try again.',502);}
+    const d=await r.json(),t=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();if(!t)bad('Gemini returned an empty response.',502);return t;
   }
-
-  const metric = has('purchase','purchased','buy','bought','khareed','khareeda','khareedi','خرید','خریدا') ? 'purchase'
-    : has('cash','received','receive','payment','wasool','jama','وصول','نقد') ? 'cash'
-    : has('credit balance','client balance','clients balance','receivable','udhaar balance','ادھار','بقایا','کلائنٹ') ? 'credit'
-    : has('service station','service income','سروس') ? 'service'
-    : has('sale','sales','sold','sel','sell','bika','biki','bikay','فروخت','سیل') ? 'sale' : '';
-  if (!metric) return urdu ? 'معاف کیجیے، میں یہ سوال سمجھ نہیں سکا۔ آپ اسٹاک، پیٹرول یا ڈیزل کی فروخت، خریداری، نقد وصولی، سروس آمدنی یا کریڈٹ بیلنس پوچھ سکتے ہیں۔' : 'Sorry, I could not understand that question. You can ask about stock, petrol or diesel sales, purchases, cash received, service income or credit balances.';
-  if (metric === 'credit') {
-    if (!canView('credit')) return urdu ? 'آپ کے اکاؤنٹ کو کریڈٹ معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view credit information.';
-    const r=await DB.prepare("SELECT COUNT(*) clients, ROUND(COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0),2) receivable FROM (SELECT c.id, c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();
-    return urdu ? 'فعال کریڈٹ کلائنٹس: '+r.clients+'۔ کل وصول طلب رقم: '+money(r.receivable)+'۔' : 'Active credit clients: '+r.clients+'. Total amount receivable: '+money(r.receivable)+'.';
-  }
-  if (metric === 'purchase') {
-    if (!canView('purchases')) return urdu ? 'آپ کے اکاؤنٹ کو خریداری کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view purchase information.';
-    const sql="SELECT COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
-    const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
-    const name=fuel||'Petrol and Diesel';
-    return urdu ? period+' میں '+name+' کی خریداری '+litres(r.qty)+' تھی، کل لاگت '+money(r.cost)+'۔' : 'For '+period+', '+name+' purchases were '+litres(r.qty)+', costing '+money(r.cost)+'.';
-  }
-  if (metric === 'cash') {
-    if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو وصولیوں کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view receipts.';
-    const col=has('account','bank','bank transfer','account mein','بینک','اکاؤنٹ')?'racc':'rcash';
-    const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
-    return urdu ? period+' میں نقد وصولی '+money(r.total)+' تھی۔' : 'For '+period+', cash received was '+money(r.total)+'.';
-  }
-  if (metric === 'service') {
-    if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو آمدنی کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view sales information.';
-    const r=await DB.prepare('SELECT COALESCE(SUM(service_income),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
-    return urdu ? period+' کی سروس اسٹیشن آمدنی '+money(r.total)+' تھی۔' : 'Service-station income for '+period+' was '+money(r.total)+'.';
-  }
-  if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو فروخت کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view sales information.';
-  const sql="SELECT COALESCE(SUM(lit),0) litres, COALESCE(SUM(amt),0) amount FROM sales WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
-  const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
-  const name=fuel||'Petrol and Diesel';
-  return urdu ? period+' میں '+name+' کی فروخت '+litres(r.litres)+' تھی، فروخت کی رقم '+money(r.amount)+' تھی۔' : 'For '+period+', '+name+' sales were '+litres(r.litres)+', worth '+money(r.amount)+'.';
+  const today=todayPK(env);let x;
+  try{x=JSON.parse(await askGemini('Classify the user question for a Pakistani petrol pump. Understand English, Urdu and Roman Urdu. Return JSON only. intent: stock, sales, purchases, cash, bank, service, credit, overview, unknown. fuel: all, petrol, diesel. period: today, yesterday, last7, thismonth, all. language: urdu, roman_urdu, english. "kal"/"کل" means yesterday; "aaj"/"آج" means today. Stock means latest dip reading; sales means fuel sold; purchases means fuel bought; cash/bank are receipts; service is service income; credit is customer receivables; overview is general summary. Date in Pakistan: '+today+'. Question: '+q,true));}catch(e){if(e instanceof HttpError)throw e;console.error(e);bad('I could not interpret the question. Please try again.',502);}
+  const ur=x.language==='urdu',ro=x.language==='roman_urdu',tr=(en,u,r=en)=>ur?u:ro?r:en;
+  const p=['today','yesterday','last7','thismonth','all'].includes(x.period)?x.period:'all';let from='2026-12-01',to=today;
+  if(p==='today')from=to=today;else if(p==='yesterday')from=to=addDays(today,-1);else if(p==='last7')from=addDays(today,-6);else if(p==='thismonth')from=today.slice(0,7)+'-01';
+  const period=p==='today'?tr('today','آج','aaj'):p==='yesterday'?tr('yesterday','کل','kal'):p==='last7'?tr('the last 7 days','گزشتہ 7 دن','pichlay 7 din'):p==='thismonth'?tr('this month','اس مہینے','is mahine'):tr('all available records since 1 December 2026','1 دسمبر 2026 سے اب تک','1 December 2026 se ab tak');
+  const fuel=x.fuel==='petrol'?'Petrol':x.fuel==='diesel'?'Diesel':null;
+  const guard=v=>{if(!canView(v))bad(tr('Your account cannot view this information.','آپ کے اکاؤنٹ کو یہ معلومات دیکھنے کی اجازت نہیں ہے۔','Aap ke account ko ye maloomat dekhne ki ijazat nahi.'),403);};
+  let facts={};
+  if(x.intent==='stock'){guard('dips');const r=await DB.prepare('SELECT dkey,timing,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();facts=r?{date:r.dkey,timing:r.timing,petrol_litres:r.petrol_stock,diesel_litres:r.diesel_stock,note:'Latest saved dip reading, not live sensor data.'}:{no_saved_stock_reading:true};}
+  else if(x.intent==='sales'||x.intent==='purchases'){const sales=x.intent==='sales';guard(sales?'sales':'purchases');const t=sales?'sales':'purchases',qcol=sales?'lit':'qty',vcol=sales?'amt':'cost';const sql='SELECT fuel,COALESCE(SUM('+qcol+'),0) litres,COALESCE(SUM('+vcol+'),0) amount FROM '+t+' WHERE dkey BETWEEN ?1 AND ?2'+(fuel?' AND fuel=?3':'')+' GROUP BY fuel';const r=fuel?await DB.prepare(sql).bind(from,to,fuel).all():await DB.prepare(sql).bind(from,to).all();facts={type:x.intent,period,totals:r.results||[]};}
+  else if(['cash','bank','service'].includes(x.intent)){guard('sales');const col=x.intent==='cash'?'rcash':x.intent==='bank'?'racc':'service_income';const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();facts={type:x.intent,period,amount:r.total};}
+  else if(x.intent==='credit'){guard('credit');const r=await DB.prepare("SELECT COUNT(*) clients,COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0) receivable FROM (SELECT c.id,c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();facts={type:'credit_summary',active_clients:r.clients,receivable:r.receivable};}
+  else if(x.intent==='overview'){guard('sales');const r=await DB.prepare('SELECT COALESCE(SUM(amt),0) sales,COALESCE(SUM(lit),0) litres,COALESCE(SUM(rcash),0) cash,COALESCE(SUM(racc),0) bank FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();facts={type:'overview',period,...r};if(canView('dips')){const d=await DB.prepare('SELECT dkey,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();facts.stock=d?{date:d.dkey,petrol:d.petrol_stock,diesel:d.diesel_stock}:null;}}
+  else facts={type:'not_supported_or_unclear'};
+  return askGemini('You are the conversational AI assistant for Bismillah Mustafa Petroleum in Pakistan. Answer naturally in the same language and script as the user (Urdu, Roman Urdu or English). Use only the verified database facts; never invent figures or claim actions were taken. Currency is Pakistani rupees (Rs), quantities are litres. Clarify stock is the latest saved dip reading, not live sensor data. If facts do not answer the question, say so. User question: '+q+'\nVerified database facts: '+JSON.stringify(facts));
 }
-
 const parseJSON = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 
 async function apiRoute(req, env, url) {
