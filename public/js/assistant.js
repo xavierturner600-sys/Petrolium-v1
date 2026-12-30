@@ -34,6 +34,11 @@
     mic.classList.remove("listening");setState("idle","مائیک بند ہے");
     $(".va-mic-label").textContent="دوبارہ بات کریں";
   }
+  async function requestMicrophonePermission(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("اس موبائل براؤزر میں مائیک کی اجازت دستیاب نہیں۔ HTTPS پر Chrome یا Safari استعمال کریں۔");
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    stream.getTracks().forEach(track=>track.stop());
+  }
   function startListening(){
     if(!SR){setState("error","اس براؤزر میں وائس ان پٹ دستیاب نہیں");hint.textContent="براہِ کرم Chrome استعمال کریں اور مائیک کی اجازت دیں۔";return;}
     if(busy)return;
@@ -112,7 +117,14 @@
   }
   $(".va-launch").addEventListener("click",()=>{panel.classList.remove("hidden");shouldContinue=false;setState("idle","مائیک شروع کرنے کے لیے بٹن دبائیں");});
   $(".va-close").addEventListener("click",()=>{stopListening();stopAudio();panel.classList.add("hidden");});
-  mic.addEventListener("click",()=>{if(listening||shouldContinue){stopListening();}else{ensureAudioContext().then(startListening).catch(e=>setState("error",e.message));}});
+  mic.addEventListener("click",()=>{if(listening||shouldContinue){stopListening();}else{
+    setState("thinking","مائیک کی اجازت مانگی جا رہی ہے…");
+    ensureAudioContext().then(requestMicrophonePermission).then(startListening).catch(e=>{
+      const denied=e&& (e.name==="NotAllowedError"||e.name==="PermissionDeniedError"||e.name==="SecurityError");
+      shouldContinue=false;setState("error",denied?"مائیک کی اجازت نہیں ملی":"مائیک شروع نہیں ہو سکا");
+      hint.textContent=denied?"آپ کے موبائل پر مائیک کی اجازت بند ہے۔ فون کی Settings میں اس ویب سائٹ یا براؤزر کے Microphone permission کو Allow کریں، پھر دوبارہ کوشش کریں۔":(e.message||"مائیک کی اجازت چیک کریں۔");
+    });
+  }});
   stop.addEventListener("click",()=>{stopListening();stopAudio();});
   if(!SR){mic.disabled=true;$(".va-mic-label").textContent="Chrome درکار ہے";hint.textContent="اس براؤزر میں آواز سننے کی سہولت دستیاب نہیں۔ Chrome استعمال کریں۔";}
 })();
