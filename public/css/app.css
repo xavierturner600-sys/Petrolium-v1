@@ -1011,3 +1011,22 @@ body:not(.login-page) .top{isolation:isolate}
 @keyframes va-pulse{50%{box-shadow:0 0 0 9px rgba(79,176,105,.12)}}
 @keyframes va-orb-pulse{50%{transform:scale(1.06);box-shadow:0 14px 42px rgba(40,145,78,.4),inset 0 2px 8px rgba(255,255,255,.35)}}
 @media(max-width:600px){.voice-assistant{right:12px;bottom:14px}.va-panel{right:-2px;bottom:60px;height:min(590px,calc(100dvh - 95px))}.va-launch{padding:11px 15px;font-size:13px}}
+
+/* Fully opaque voice assistant surfaces: dashboard figures must never show through. */
+.voice-assistant{z-index:9999!important}
+.voice-assistant .va-panel{background:#f7f8fa!important;background-color:#f7f8fa!important;color:#20252a!important;opacity:1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate}
+.voice-assistant .va-head{background:#e8ebef!important;background-color:#e8ebef!important;color:#20252a!important;opacity:1!important}
+.voice-assistant .va-stage{background:#f7f8fa!important;background-color:#f7f8fa!important;opacity:1!important}
+.voice-assistant .va-status{color:#20252a!important}
+.voice-assistant .va-hint,.voice-assistant .va-stop{color:#59636d!important}
+.voice-assistant .va-transcript{background:#eef1f4!important;background-color:#eef1f4!important;border:1px solid #d6dce2!important;border-radius:13px;padding:8px;opacity:1!important}
+.voice-assistant .va-answer{background:#fff!important;background-color:#fff!important;color:#20252a!important;border:1px solid #d7dde3!important}
+.voice-assistant .va-question{background:#dcefe2!important;background-color:#dcefe2!important;color:#174b2c!important}
+.voice-assistant .va-error{background:#fce8e6!important;background-color:#fce8e6!important;color:#8b1e17!important}
+:root[data-theme=dark] .voice-assistant .va-panel,:root[data-theme=dark] .voice-assistant .va-stage{background:#171b20!important;background-color:#171b20!important;color:#edf1f4!important}
+:root[data-theme=dark] .voice-assistant .va-head{background:#222930!important;background-color:#222930!important;color:#edf1f4!important}
+:root[data-theme=dark] .voice-assistant .va-status{color:#edf1f4!important}
+:root[data-theme=dark] .voice-assistant .va-hint,:root[data-theme=dark] .voice-assistant .va-stop{color:#b8c1ca!important}
+:root[data-theme=dark] .voice-assistant .va-transcript{background:#20262d!important;background-color:#20262d!important;border-color:#39434d!important}
+:root[data-theme=dark] .voice-assistant .va-answer{background:#29323a!important;background-color:#29323a!important;color:#f1f4f6!important;border-color:#414c57!important}
+:root[data-theme=dark] .voice-assistant .va-question{background:#244b34!important;background-color:#244b34!important;color:#e8fff0!important}
