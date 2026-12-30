@@ -19,7 +19,7 @@
   const $=s=>root.querySelector(s);
   const panel=$(".va-panel"),status=$(".va-status"),hint=$(".va-hint"),transcript=$(".va-transcript"),mic=$(".va-mic"),stop=$(".va-stop"),orb=$(".va-orb");
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let recognition=null, listening=false, busy=false, shouldContinue=false, audio=null, restartTimer=null;
+  let recognition=null, listening=false, busy=false, shouldContinue=false, audio=null, restartTimer=null, audioContext=null;
   const setState=(name,message)=>{
     panel.dataset.state=name;status.textContent=message;orb.classList.toggle("active",name==="listening"||name==="speaking");
     mic.classList.toggle("listening",name==="listening");
@@ -61,14 +61,31 @@
       recognition.start();
     }catch(e){listening=false;recognition=null;setState("error","مائیک شروع نہیں ہو سکا");hint.textContent="مائیک کی اجازت اور براؤزر چیک کریں۔";}
   }
+  function ensureAudioContext(){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)throw new Error("اس براؤزر میں آڈیو سپورٹ دستیاب نہیں");
+    if(!audioContext)audioContext=new Ctx();
+    if(audioContext.state==="suspended")return audioContext.resume();
+    return Promise.resolve();
+  }
   async function speak(text){
     const r=await fetch("/api/assistant/voice",{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"fetch"},body:JSON.stringify({text})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||"Voice response failed");
-    stopAudio();audio=new Audio("data:"+j.mimeType+";base64,"+j.audio);
-    await new Promise((resolve,reject)=>{
-      const current=audio;current.onended=resolve;current.onerror=()=>reject(new Error("Audio playback failed"));
-      current.play().then(()=>setState("speaking","میں جواب دے رہا ہوں…")).catch(reject);
-    });
+    if(!j.audio)throw new Error("آواز موصول نہیں ہوئی");
+    setState("speaking","میں جواب دے رہا ہوں…");await ensureAudioContext();
+    const raw=atob(j.audio),bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    const mime=String(j.mimeType||"").toLowerCase();
+    if(mime.includes("l16")||mime.includes("pcm")){
+      const m=mime.match(/rate=(\\d+)/),rate=m?Number(m[1]):24000;
+      const count=Math.floor(bytes.length/2),buffer=audioContext.createBuffer(1,count,rate),channel=buffer.getChannelData(0);
+      for(let i=0;i<count;i++){let sample=(bytes[i*2]<<8)|bytes[i*2+1];if(sample>=32768)sample-=65536;channel[i]=sample/32768;}
+      await new Promise((resolve,reject)=>{const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);source.onended=resolve;try{source.start(0);}catch(e){reject(e);}});
+    }else{
+      const blob=new Blob([bytes],{type:j.mimeType||"audio/wav"}),url=URL.createObjectURL(blob);
+      try{audio=new Audio(url);await new Promise((resolve,reject)=>{audio.onended=resolve;audio.onerror=()=>reject(new Error("آڈیو چل نہیں سکی"));audio.play().catch(reject);});}
+      finally{if(audio){audio.pause();audio=null;}URL.revokeObjectURL(url);}
+    }
   }
   async function answer(question){
     busy=true;stopAudio();setState("thinking","آپ کا سوال سمجھ رہا ہوں…");
@@ -84,7 +101,7 @@
   }
   $(".va-launch").addEventListener("click",()=>{panel.classList.remove("hidden");shouldContinue=false;setState("idle","مائیک شروع کرنے کے لیے بٹن دبائیں");});
   $(".va-close").addEventListener("click",()=>{stopListening();stopAudio();panel.classList.add("hidden");});
-  mic.addEventListener("click",()=>{if(listening||shouldContinue){stopListening();}else{startListening();}});
+  mic.addEventListener("click",()=>{if(listening||shouldContinue){stopListening();}else{ensureAudioContext().then(startListening).catch(e=>setState("error",e.message));}});
   stop.addEventListener("click",()=>{stopListening();stopAudio();});
   if(!SR){mic.disabled=true;$(".va-mic-label").textContent="Chrome درکار ہے";hint.textContent="اس براؤزر میں آواز سننے کی سہولت دستیاب نہیں۔ Chrome استعمال کریں۔";}
 })();
