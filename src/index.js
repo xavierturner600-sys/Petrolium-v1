@@ -3,6 +3,7 @@ import { HttpError, bad, json, str, intId, now, safeEqual, b64url, sha256hex, ha
   getSession, sessionCookie, audit, secure, SESSION_IDLE, SESSION_MAX, LOCK_WINDOW, MAX_USER_FAILS, MAX_IP_FAILS } from './util.js';
 import { credit } from './credit.js';
 import { dashboardData, addEntry, deleteEntry, registerPreview, registerApply, renovationGet, renovationPreview, renovationApply } from './register.js';
+import { todayPK, addDays } from './util.js';
 
 // files anyone may load (login page only). Everything else needs a valid session.
 const PUBLIC = new Set(['/login.html', '/js/login.js', '/js/theme.js', '/css/app.css', '/vendor/gsap.min.js', '/favicon.svg', '/img/logo.jpg', '/img/horizon.png', '/img/login-bg.jpg']);
@@ -31,6 +32,55 @@ export default {
     }
   },
 };
+
+
+async function assistantAnswer(DB, env, sess, q, canView) {
+  const raw = q.toLowerCase().replace(/[؟?!.،,]/g, ' ').replace(/\s+/g, ' ').trim();
+  const urdu = /[\u0600-\u06ff]/.test(q) || /\b(kal|aaj|kitna|kitni|btao|batao|hui|huwa|ka|ki|ke|mein|me|total|sale|cash|petrol|diesel|jama|wasool|khareed|kharida)\b/.test(raw);
+  const has = (...words) => words.some(w => raw.includes(w));
+  const today = todayPK(env);
+  let from = '2026-12-01', to = today, period = 'all available records';
+  if (has('yesterday','last day','previous day','گزشتہ روز','کل','kal')) { from = addDays(today,-1); to = from; period = 'yesterday'; }
+  else if (has('today','aaj','آج')) { from = today; to = today; period = 'today'; }
+  else if (has('last 7','7 days','seven days','hafta','ہفتہ','pichlay haftay','گزشتہ ہفتہ')) { from = addDays(today,-6); period = 'last 7 days'; }
+  else if (has('this month','current month','is month','iss mahine','اس مہینے')) { from = today.slice(0,7)+'-01'; period = 'this month'; }
+  const money = n => 'Rs ' + Math.round(Number(n||0)).toLocaleString('en-PK');
+  const litres = n => Math.round(Number(n||0)).toLocaleString('en-PK') + ' litres';
+  const metric = has('purchase','purchased','buy','bought','khareed','خرید','خریدا') ? 'purchase'
+    : has('cash','received','receive','payment','wasool','jama','وصول','نقد') ? 'cash'
+    : has('credit balance','client balance','clients balance','receivable','udhaar balance','ادھار','بقایا','کلائنٹ') ? 'credit'
+    : has('service station','service income','سروس') ? 'service'
+    : has('sale','sales','sold','bika','فروخت','سیل') ? 'sale' : '';
+  if (!metric) return urdu ? 'معاف کیجیے، میں ابھی سیل، خریداری، نقد وصولی، سروس آمدنی اور کریڈٹ بیلنس کے سوالات سمجھ سکتا ہوں۔ مثال: کل پیٹرول کتنے لیٹر فروخت ہوا؟' : 'I can answer questions about fuel sales, purchases, cash received, service-station income and credit-client balances. Try: “How many litres of petrol were sold yesterday?”';
+  if (metric === 'credit') {
+    if (!canView('credit')) return 'Your account does not have permission to view credit information.';
+    const r=await DB.prepare("SELECT COUNT(*) clients, ROUND(COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0),2) receivable FROM (SELECT c.id, c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();
+    return urdu ? 'فعال کریڈٹ کلائنٹس: '+r.clients+'۔ کل وصول طلب رقم: '+money(r.receivable)+'۔' : 'Active credit clients: '+r.clients+'. Total amount receivable: '+money(r.receivable)+'.';
+  }
+  if (metric === 'purchase') {
+    const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
+    const sql="SELECT COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
+    const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
+    const name=fuel||'Petrol and Diesel';
+    return urdu ? period+' میں '+name+' کی خریداری '+litres(r.qty)+' تھی، کل لاگت '+money(r.cost)+'۔' : 'For '+period+', '+name+' purchases were '+litres(r.qty)+', costing '+money(r.cost)+'.';
+  }
+  if (metric === 'cash') {
+    const kind=has('account','bank','bank transfer','account mein','بینک','اکاؤنٹ')?'racc':null;
+    const col=kind||'rcash';
+    const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
+    const name=kind?'received into account':'received in cash';
+    return urdu ? period+' میں '+(kind?'اکاؤنٹ میں':'نقد')+' وصولی '+money(r.total)+' تھی۔' : 'For '+period+', '+name+' was '+money(r.total)+'.';
+  }
+  if (metric === 'service') {
+    const r=await DB.prepare('SELECT COALESCE(SUM(service_income),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
+    return urdu ? period+' کی سروس اسٹیشن آمدنی '+money(r.total)+' تھی۔' : 'Service-station income for '+period+' was '+money(r.total)+'.';
+  }
+  const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
+  const sql="SELECT COALESCE(SUM(lit),0) litres, COALESCE(SUM(amt),0) amount FROM sales WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
+  const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
+  const name=fuel||'Petrol and Diesel';
+  return urdu ? period+' میں '+name+' کی فروخت '+litres(r.litres)+' تھی، فروخت کی رقم '+money(r.amount)+' تھی۔' : 'For '+period+', '+name+' sales were '+litres(r.litres)+', worth '+money(r.amount)+'.';
+}
 
 const parseJSON = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 
@@ -168,6 +218,16 @@ async function apiRoute(req, env, url) {
     if (viewForPath) requireView(viewForPath);
     // /api/data is the shared read source for dashboard widgets; individual section routes are gated below.
 
+
+    // ================= bilingual read-only business assistant =================
+    if (path === 'assistant' && method === 'POST') {
+      const b = await body();
+      const q = String(b.question || '').trim().slice(0, 300);
+      if (!q) bad('Please enter a question');
+      if (role === 'dip') bad('This assistant is not available for dip-entry accounts', 403);
+      const answer = await assistantAnswer(DB, env, sess, q, canView);
+      return json({ answer, speak: true });
+    }
 
     // ================= dashboard =================
     if (path === 'version' && read) return json({ v: (await DB.prepare("SELECT v FROM settings WHERE k = 'version'").first()).v });
