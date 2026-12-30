@@ -146,12 +146,7 @@ function tankCard(f) {
     '<div class="tank__foot">' + "<span>Opening <b>" + lt(book.open) + "</b></span><span>Purchased <b>" + lt(book.bought) + "</b></span><span>Sold <b>" + lt(book.sold) + "</b></span>" +
     (days != null ? "<span>≈ <b>" + days.toFixed(1) + " days</b> left at " + lt(book.avg) + "/day</span>" : "") + "<span>Capacity <b>" + lt(c) + "</b></span>" + warn + "</div>" + info + "</article>";
 }
-function chartCard(Sl) {
-  const days = daily(Sl).slice(-14), max = Math.max(1, ...days.map(d => d.pl + d.dl));
-  const bars = days.map(d => '<div class="bar" data-tip="' + fmtD(d.key) + " — Petrol " + lt(d.pl) + ", Diesel " + lt(d.dl) + '"><div class="bar__stack"><div class="bar__d" style="height:' + d.dl / max * 100 + '%"></div><div class="bar__p" style="height:' + d.pl / max * 100 + '%"></div></div><span class="bar__x">' + parseKey(d.key).getUTCDate() + "</span></div>").join("");
-  return '<article class="card span-7" data-card><header class="card__head"><h2 class="card__title">Litres per day</h2><span class="muted">latest 14 days in range</span></header><div class="legend"><span><i class="sw sw--petrol"></i>Petrol</span><span><i class="sw sw--bar"></i>Diesel</span></div>' +
-    (days.length ? '<div class="bars"><span class="tip"></span>' + bars + "</div>" : '<div class="empty">No sales in this period.</div>') + "</article>";
-}
+
 function purchCard(P) {
   const last = P[P.length - 1];
   return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Fuel purchases</h2></header>' +
@@ -160,20 +155,18 @@ function purchCard(P) {
 }
 function accCard(Sl) {
   const g = [["Cash received", [["Received in cash", "rcash"], ["Received in account", "racc"], ["Cash Credit", "cashcr"]]], ["Given out or on credit", [["Expenses", "exp"], ["Credit sale", "credit"], ["Owner vehicles", "owner"], ["Company account", "comp"]]], ["Other sales", [["Oil sale (lubricants)", "oil"], ["Service Station Income", "service_income"]]]];
-  return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Cash flow</h2></header><div id="acc">' + g.map((x, i) => '<section class="acc__item"><h3><button class="acc__head" type="button" aria-expanded="' + !i + '">' + x[0] + '<svg class="ico acc__chev"><use href="#i-chev"/></svg></button></h3><div class="acc__body"' + (i ? " hidden" : "") + '><div class="inner">' + x[1].map(([l, k]) => kv(l, rs(sum(Sl, k)))).join("") + "</div></div></section>").join("") + "</div></article>";
+  return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Cash flow</h2></header>' + g.map(x => '<section class="cashflow-group"><h3 class="subhead">' + x[0] + '</h3><div class="inner">' + x[1].map(([l, k]) => kv(l, rs(sum(Sl, k)))).join("") + '</div></section>').join("") + '</article>';
 }
 function vOverview() {
   const D = S.data, Sl = D.sales.filter(r => inR(r.key)), P = D.purch.filter(r => inR(r.key) && !r.opening);
-  const by = f => Sl.filter(r => r.fuel === f), pL = sum(by("Petrol"), "lit"), dL = sum(by("Diesel"), "lit"), pA = sum(by("Petrol"), "amt"), dA = sum(by("Diesel"), "amt");
-  const tot = pA + dA, days = new Set(Sl.map(r => r.key)).size, ps = tot ? Math.round(pA / tot * 100) : 50, ds = tot ? 100 - ps : 50;
+  const pL = sum(Sl.filter(r => r.fuel === "Petrol"), "lit"), dL = sum(Sl.filter(r => r.fuel === "Diesel"), "lit");
+  const tot = sum(Sl, "amt"), days = new Set(Sl.map(r => r.key)).size;
   const h = new Date().getHours(), greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   return '<h1 class="hello__title" data-split>' + greet + ", " + esc(S.me.displayName || D.settings.displayName) + "</h1>" +
-    '<div class="hello__row"><div class="rail" aria-label="Share of fuel sale"><div class="seg seg--petrol" style="--w:' + ps + '"><span class="seg__label">Petrol sale</span><span class="seg__bar"><i class="seg__fill" data-fill></i><b class="seg__num">' + cnt(ps, "pct") + '</b></span></div>' +
-    '<div class="seg seg--diesel" style="--w:' + ds + '"><span class="seg__label">Diesel sale</span><span class="seg__bar"><i class="seg__fill" data-fill></i><b class="seg__num">' + cnt(ds, "pct") + "</b></span></div></div>" +
-    '<dl class="stats"><div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cash"/></svg>Fuel sale</dt><dd class="stat__num"><small class="pre">Rs</small>' + cnt(tot) + "</dd></div>" +
+    '<div class="hello__row"><dl class="stats"><div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cash"/></svg>Fuel sale</dt><dd class="stat__num"><small class="pre">Rs</small>' + cnt(tot) + "</dd></div>" +
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-drop"/></svg>Litres sold</dt><dd class="stat__num">' + cnt(pL + dL) + '<small class="post">L</small></dd></div>' +
     '<div class="stat"><dt class="stat__lab"><svg class="ico"><use href="#i-cal"/></svg>Days</dt><dd class="stat__num">' + cnt(days) + "</dd></div></dl></div>" + rangeBar() +
-    '<div class="bento">' + tankCard("Petrol") + tankCard("Diesel") + chartCard(Sl) + purchCard(P) +
+    '<div class="bento">' + tankCard("Petrol") + tankCard("Diesel") + purchCard(P) +
     accCard(Sl) + "</div>";
 }
 function vSales() {
