@@ -58,6 +58,7 @@ async function assistantAnswer(DB, env, sess, q, canView) {
     return urdu ? 'فعال کریڈٹ کلائنٹس: '+r.clients+'۔ کل وصول طلب رقم: '+money(r.receivable)+'۔' : 'Active credit clients: '+r.clients+'. Total amount receivable: '+money(r.receivable)+'.';
   }
   if (metric === 'purchase') {
+    if (!canView('purchases')) return 'Your account does not have permission to view purchase information.';
     const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
     const sql="SELECT COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
     const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
@@ -65,6 +66,7 @@ async function assistantAnswer(DB, env, sess, q, canView) {
     return urdu ? period+' میں '+name+' کی خریداری '+litres(r.qty)+' تھی، کل لاگت '+money(r.cost)+'۔' : 'For '+period+', '+name+' purchases were '+litres(r.qty)+', costing '+money(r.cost)+'.';
   }
   if (metric === 'cash') {
+    if (!canView('sales')) return 'Your account does not have permission to view sales and receipt information.';
     const kind=has('account','bank','bank transfer','account mein','بینک','اکاؤنٹ')?'racc':null;
     const col=kind||'rcash';
     const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
@@ -72,9 +74,11 @@ async function assistantAnswer(DB, env, sess, q, canView) {
     return urdu ? period+' میں '+(kind?'اکاؤنٹ میں':'نقد')+' وصولی '+money(r.total)+' تھی۔' : 'For '+period+', '+name+' was '+money(r.total)+'.';
   }
   if (metric === 'service') {
+    if (!canView('sales')) return 'Your account does not have permission to view sales information.';
     const r=await DB.prepare('SELECT COALESCE(SUM(service_income),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
     return urdu ? period+' کی سروس اسٹیشن آمدنی '+money(r.total)+' تھی۔' : 'Service-station income for '+period+' was '+money(r.total)+'.';
   }
+  if (!canView('sales')) return 'Your account does not have permission to view sales information.';
   const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
   const sql="SELECT COALESCE(SUM(lit),0) litres, COALESCE(SUM(amt),0) amount FROM sales WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
   const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
@@ -207,7 +211,7 @@ async function apiRoute(req, env, url) {
     // the "dip entry" login can only see dip stock and add dip readings
     const dipOk = ['version', 'data'].includes(path) || parts[0] === 'entries';
     if (role === 'dip' && !dipOk) bad('Your account (dip entry) is not allowed to do that', 403);
-    if (!read && !admin && !(role === 'dip' && parts[0] === 'entries')) bad('This account is read-only', 403);
+    if (!read && !admin && path !== 'assistant' && !(role === 'dip' && parts[0] === 'entries')) bad('This account is read-only', 403);
     const adminOnly = () => { if (!admin) bad('Admin only', 403); };
     const viewForPath = path === 'renovation' ? 'renovation'
       : path === 'credit/dashboard' ? 'credit'
