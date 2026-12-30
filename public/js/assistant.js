@@ -81,7 +81,7 @@
       .replace(/^\s*#+\s*/gm,"")
       .replace(/\((.*?)\)/g,"$1")
       .replace(/\b(cash_credit_received|cash_received|bank_received)\b/gi,"")
-      .replace(/[{}[]_*#|<>]/g," ")
+      .replace(/[{}\[\]_*#|<>]/g," ")
       .replace(/\s{2,}/g," ").trim();
   }
   async function speak(text){
