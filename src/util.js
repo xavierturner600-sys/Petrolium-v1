@@ -123,7 +123,7 @@ export function secure(resp, noStore) {
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('X-Frame-Options', 'DENY');
   h.set('Referrer-Policy', 'no-referrer');
-  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  h.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   h.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (noStore) h.set('Cache-Control', 'no-store');
   return r;
