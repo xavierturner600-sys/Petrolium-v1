@@ -205,7 +205,7 @@ async function apiRoute(req, env, url) {
     // the "dip entry" login can only see dip stock and add dip readings
     const dipOk = ['version', 'data'].includes(path) || parts[0] === 'entries';
     if (role === 'dip' && !dipOk) bad('Your account (dip entry) is not allowed to do that', 403);
-    if (!read && !admin && path !== 'assistant' && !(role === 'dip' && parts[0] === 'entries')) bad('This account is read-only', 403);
+    if (!read && !admin && path !== 'assistant' && path !== 'assistant/voice' && !(role === 'dip' && parts[0] === 'entries')) bad('This account is read-only', 403);
     const adminOnly = () => { if (!admin) bad('Admin only', 403); };
     const viewForPath = path === 'renovation' ? 'renovation'
       : path === 'credit/dashboard' ? 'credit'
