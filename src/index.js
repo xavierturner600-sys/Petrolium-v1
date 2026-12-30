@@ -36,7 +36,7 @@ export default {
 
 async function assistantAnswer(DB, env, sess, q, canView) {
   if (!env.GEMINI_API_KEY) bad('Gemini is not connected yet. Add GEMINI_API_KEY as a Cloudflare Worker secret.',503);
-  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
+  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
   const schema={type:'OBJECT',properties:{intent:{type:'STRING',enum:['stock','sales','purchases','cash','bank','service','credit','overview','unknown']},fuel:{type:'STRING',enum:['all','petrol','diesel']},period:{type:'STRING',enum:['today','yesterday','last7','thismonth','all']},language:{type:'STRING',enum:['urdu','roman_urdu','english']}},required:['intent','fuel','period','language']};
   async function askGemini(prompt,structured=false){
     const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:structured?{temperature:0.1,responseMimeType:'application/json',responseSchema:schema}:{temperature:0.35}}),signal:AbortSignal.timeout(25000)});
