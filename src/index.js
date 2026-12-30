@@ -35,51 +35,61 @@ export default {
 
 
 async function assistantAnswer(DB, env, sess, q, canView) {
-  const raw = q.toLowerCase().replace(/[؟?!.،,]/g, ' ').replace(/\s+/g, ' ').trim();
-  const urdu = /[\u0600-\u06ff]/.test(q) || /\b(kal|aaj|kitna|kitni|btao|batao|hui|huwa|ka|ki|ke|mein|me|total|sale|cash|petrol|diesel|jama|wasool|khareed|kharida)\b/.test(raw);
+  const raw = q.toLowerCase().normalize('NFKC').replace(/[؟?!.،,]/g, ' ').replace(/\s+/g, ' ').trim();
+  const urdu = /[\u0600-\u06ff]/.test(q) || /\b(kal|kall|cal|aaj|aj|kitna|kitni|litre|liter|litr|btao|batao|hui|huwa|ka|ki|ke|mein|me|maujuda|mojooda|sel|sell|bika|cash|petrol|diesel|jama|wasool|khareed|kharida|stock)\b/.test(raw);
   const has = (...words) => words.some(w => raw.includes(w));
   const today = todayPK(env);
   let from = '2026-12-01', to = today, period = 'all available records';
-  if (has('yesterday','last day','previous day','گزشتہ روز','کل','kal')) { from = addDays(today,-1); to = from; period = 'yesterday'; }
-  else if (has('today','aaj','آج')) { from = today; to = today; period = 'today'; }
+  if (has('yesterday','last day','previous day','گزشتہ روز','کل','kal','kall','cal')) { from = addDays(today,-1); to = from; period = 'yesterday'; }
+  else if (has('today','aaj','aj','آج')) { from = today; to = today; period = 'today'; }
   else if (has('last 7','7 days','seven days','hafta','ہفتہ','pichlay haftay','گزشتہ ہفتہ')) { from = addDays(today,-6); period = 'last 7 days'; }
   else if (has('this month','current month','is month','iss mahine','اس مہینے')) { from = today.slice(0,7)+'-01'; period = 'this month'; }
   const money = n => 'Rs ' + Math.round(Number(n||0)).toLocaleString('en-PK');
   const litres = n => Math.round(Number(n||0)).toLocaleString('en-PK') + ' litres';
-  const metric = has('purchase','purchased','buy','bought','khareed','خرید','خریدا') ? 'purchase'
+  const fuel = has('diesel','ڈیزل') ? 'Diesel' : has('petrol','پٹرول','پیٹرول') ? 'Petrol' : null;
+
+  // Stock is taken from the latest saved dip/stock reading, not estimated from sales.
+  const stockIntent = has('stock','maujuda','mojooda','current stock','available fuel','remaining fuel','بقیہ','موجودہ','اسٹاک');
+  if (stockIntent) {
+    if (!canView('dips')) return urdu ? 'آپ کے اکاؤنٹ کو اسٹاک دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view stock information.';
+    const r = await DB.prepare("SELECT dkey, timing, petrol_stock, diesel_stock FROM dips ORDER BY dkey DESC, id DESC LIMIT 1").first();
+    if (!r) return urdu ? 'ابھی تک کوئی ڈِپ یا اسٹاک ریڈنگ محفوظ نہیں کی گئی۔' : 'There is no saved dip or stock reading yet.';
+    const date = r.dkey || '';
+    if (fuel === 'Petrol') return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق پیٹرول کا اسٹاک '+litres(r.petrol_stock)+' ہے۔' : 'According to the latest reading ('+date+'), current petrol stock is '+litres(r.petrol_stock)+'.';
+    if (fuel === 'Diesel') return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق ڈیزل کا اسٹاک '+litres(r.diesel_stock)+' ہے۔' : 'According to the latest reading ('+date+'), current diesel stock is '+litres(r.diesel_stock)+'.';
+    return urdu ? 'تازہ ترین ریڈنگ ('+date+') کے مطابق پیٹرول اسٹاک '+litres(r.petrol_stock)+' اور ڈیزل اسٹاک '+litres(r.diesel_stock)+' ہے۔' : 'According to the latest reading ('+date+'), petrol stock is '+litres(r.petrol_stock)+' and diesel stock is '+litres(r.diesel_stock)+'.';
+  }
+
+  const metric = has('purchase','purchased','buy','bought','khareed','khareeda','khareedi','خرید','خریدا') ? 'purchase'
     : has('cash','received','receive','payment','wasool','jama','وصول','نقد') ? 'cash'
     : has('credit balance','client balance','clients balance','receivable','udhaar balance','ادھار','بقایا','کلائنٹ') ? 'credit'
     : has('service station','service income','سروس') ? 'service'
-    : has('sale','sales','sold','bika','فروخت','سیل') ? 'sale' : '';
-  if (!metric) return urdu ? 'معاف کیجیے، میں ابھی سیل، خریداری، نقد وصولی، سروس آمدنی اور کریڈٹ بیلنس کے سوالات سمجھ سکتا ہوں۔ مثال: کل پیٹرول کتنے لیٹر فروخت ہوا؟' : 'I can answer questions about fuel sales, purchases, cash received, service-station income and credit-client balances. Try: “How many litres of petrol were sold yesterday?”';
+    : has('sale','sales','sold','sel','sell','bika','biki','bikay','فروخت','سیل') ? 'sale' : '';
+  if (!metric) return urdu ? 'معاف کیجیے، میں یہ سوال سمجھ نہیں سکا۔ آپ اسٹاک، پیٹرول یا ڈیزل کی فروخت، خریداری، نقد وصولی، سروس آمدنی یا کریڈٹ بیلنس پوچھ سکتے ہیں۔' : 'Sorry, I could not understand that question. You can ask about stock, petrol or diesel sales, purchases, cash received, service income or credit balances.';
   if (metric === 'credit') {
-    if (!canView('credit')) return 'Your account does not have permission to view credit information.';
+    if (!canView('credit')) return urdu ? 'آپ کے اکاؤنٹ کو کریڈٹ معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view credit information.';
     const r=await DB.prepare("SELECT COUNT(*) clients, ROUND(COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0),2) receivable FROM (SELECT c.id, c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();
     return urdu ? 'فعال کریڈٹ کلائنٹس: '+r.clients+'۔ کل وصول طلب رقم: '+money(r.receivable)+'۔' : 'Active credit clients: '+r.clients+'. Total amount receivable: '+money(r.receivable)+'.';
   }
   if (metric === 'purchase') {
-    if (!canView('purchases')) return 'Your account does not have permission to view purchase information.';
-    const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
+    if (!canView('purchases')) return urdu ? 'آپ کے اکاؤنٹ کو خریداری کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view purchase information.';
     const sql="SELECT COALESCE(SUM(qty),0) qty, COALESCE(SUM(cost),0) cost FROM purchases WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
     const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
     const name=fuel||'Petrol and Diesel';
     return urdu ? period+' میں '+name+' کی خریداری '+litres(r.qty)+' تھی، کل لاگت '+money(r.cost)+'۔' : 'For '+period+', '+name+' purchases were '+litres(r.qty)+', costing '+money(r.cost)+'.';
   }
   if (metric === 'cash') {
-    if (!canView('sales')) return 'Your account does not have permission to view sales and receipt information.';
-    const kind=has('account','bank','bank transfer','account mein','بینک','اکاؤنٹ')?'racc':null;
-    const col=kind||'rcash';
+    if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو وصولیوں کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view receipts.';
+    const col=has('account','bank','bank transfer','account mein','بینک','اکاؤنٹ')?'racc':'rcash';
     const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
-    const name=kind?'received into account':'received in cash';
-    return urdu ? period+' میں '+(kind?'اکاؤنٹ میں':'نقد')+' وصولی '+money(r.total)+' تھی۔' : 'For '+period+', '+name+' was '+money(r.total)+'.';
+    return urdu ? period+' میں نقد وصولی '+money(r.total)+' تھی۔' : 'For '+period+', cash received was '+money(r.total)+'.';
   }
   if (metric === 'service') {
-    if (!canView('sales')) return 'Your account does not have permission to view sales information.';
+    if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو آمدنی کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view sales information.';
     const r=await DB.prepare('SELECT COALESCE(SUM(service_income),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
     return urdu ? period+' کی سروس اسٹیشن آمدنی '+money(r.total)+' تھی۔' : 'Service-station income for '+period+' was '+money(r.total)+'.';
   }
-  if (!canView('sales')) return 'Your account does not have permission to view sales information.';
-  const fuel=has('diesel','ڈیزل')?'Diesel':has('petrol','پٹرول','پیٹرول')?'Petrol':null;
+  if (!canView('sales')) return urdu ? 'آپ کے اکاؤنٹ کو فروخت کی معلومات دیکھنے کی اجازت نہیں ہے۔' : 'Your account does not have permission to view sales information.';
   const sql="SELECT COALESCE(SUM(lit),0) litres, COALESCE(SUM(amt),0) amount FROM sales WHERE dkey BETWEEN ?1 AND ?2"+(fuel?" AND fuel = ?3":"");
   const r=fuel?await DB.prepare(sql).bind(from,to,fuel).first():await DB.prepare(sql).bind(from,to).first();
   const name=fuel||'Petrol and Diesel';
