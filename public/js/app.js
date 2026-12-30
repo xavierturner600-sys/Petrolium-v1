@@ -149,9 +149,14 @@ function tankCard(f) {
 
 function purchCard(P) {
   const last = P[P.length - 1];
-  return '<article class="card span-5" data-card><header class="card__head"><h2 class="card__title">Purchase summary</h2></header>' +
-    kv("Petrol bought", lt(sum(P.filter(r => r.fuel === "Petrol"), "qty"))) + kv("Diesel bought", lt(sum(P.filter(r => r.fuel === "Diesel"), "qty"))) + kv("Purchase cost", rs(sum(P, "cost"))) + kv("Paid", rs(sum(P, "paid"))) + kv("Balance due", rs(sum(P, "due"))) +
-    (last ? kv("Last delivery", fmtD(last.key) + " · " + esc(last.fuel)) : "") + "</article>";
+  return '<article class="card span-12 purch-summary" data-card><header class="card__head"><h2 class="card__title">Purchase summary</h2><span class="muted">Totals for the selected date range</span></header><div class="purch-summary__grid">' +
+    kv("Petrol bought", lt(sum(P.filter(r => r.fuel === "Petrol"), "qty"))) +
+    kv("Diesel bought", lt(sum(P.filter(r => r.fuel === "Diesel"), "qty"))) +
+    kv("Purchase cost", rs(sum(P, "cost"))) +
+    kv("Paid", rs(sum(P, "paid"))) +
+    kv("Balance due", rs(sum(P, "due"))) +
+    (last ? kv("Last delivery", fmtD(last.key) + " · " + esc(last.fuel)) : "") +
+    '</div></article>';
 }
 function accCard(Sl) {
   const g = [["Cash received", [["Received in cash", "rcash"], ["Received in account", "racc"], ["Cash Credit", "cashcr"]]], ["Given out or on credit", [["Expenses", "exp"], ["Credit sale", "credit"], ["Owner vehicles", "owner"], ["Company account", "comp"]]], ["Other sales", [["Oil sale (lubricants)", "oil"], ["Service Station Income", "service_income"]]]];
