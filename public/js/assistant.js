@@ -73,19 +73,35 @@
     if(audioContext.state==="suspended")return audioContext.resume();
     return Promise.resolve();
   }
+  function speechText(value){
+    return String(value||"")
+      .replace(/\*\*(.*?)\*\*/gs,"$1").replace(/\*(.*?)\*/gs,"$1")
+      .replace(/__(.*?)__/gs,"$1").replace(/_(.*?)_/gs,"$1")
+      .replace(/^\s*[-•]\s*/gm,"")
+      .replace(/^\s*#+\s*/gm,"")
+      .replace(/\((.*?)\)/g,"$1")
+      .replace(/\b(cash_credit_received|cash_received|bank_received)\b/gi,"")
+      .replace(/[{}[]_*#|<>]/g," ")
+      .replace(/\s{2,}/g," ").trim();
+  }
   async function speak(text){
-    const r=await fetch("/api/assistant/voice",{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"fetch"},body:JSON.stringify({text})});
+    const cleanText=speechText(text);
+    const r=await fetch("/api/assistant/voice",{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"fetch"},body:JSON.stringify({text:cleanText})});
     const j=await r.json();
     if(!r.ok){
       const message=j.error||"Voice response failed";
-      // If Gemini TTS is rate-limited, use the device's built-in speech voice as a fallback.
+      // If Gemini TTS is rate-limited, use a device voice only when an Urdu voice is installed.
       if(r.status===429&&"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window){
+        const isUrdu=/[؀-ۿ]/.test(cleanText);
+        const voices=window.speechSynthesis.getVoices();
+        const voice=isUrdu?voices.find(v=>/^ur(-|_)/i.test(v.lang)||/urdu/i.test(v.name)):voices.find(v=>/^en(-|_)/i.test(v.lang));
+        if(!voice)throw new Error(isUrdu?"Gemini voice limit reached, and this device has no Urdu voice installed. Please try again shortly.":message);
         setState("speaking","Gemini voice is busy. Using device voice…");
         await new Promise((resolve,reject)=>{
           window.speechSynthesis.cancel();
-          const utterance=new SpeechSynthesisUtterance(text);
-          utterance.lang=/[\\u0600-\\u06ff]/.test(text)?"ur-PK":"en-US";
-          utterance.rate=0.94;utterance.pitch=0.92;
+          const utterance=new SpeechSynthesisUtterance(cleanText);
+          utterance.lang=voice.lang;utterance.voice=voice;
+          utterance.rate=0.88;utterance.pitch=0.95;
           utterance.onend=resolve;utterance.onerror=()=>reject(new Error("Device voice could not play"));
           window.speechSynthesis.speak(utterance);
         });
