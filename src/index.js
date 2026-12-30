@@ -61,7 +61,7 @@ async function assistantAnswer(DB, env, sess, q, canView) {
   }catch(e){if(e instanceof HttpError)throw e;console.error(e);bad('I could not interpret the question. Please try again.',502);}
   const lower=q.toLowerCase();
   const latestSaleQ=/(last (recorded )?sale|latest sale|most recent sale|akhri sale|aakhri sale|akhir(i|y) sale|آخری\s*سیل|سب سے آخری سیل)/i.test(q);
-  const yesterdayQ=/(last day'?s? sale|sale of (the )?last day|previous day|day before (today|now)|yesterday|kal ki sale|kal ka hisaab|guzray kal|گزشتہ دن|کل کی سیل|پچھلے دن کی سیل)/i.test(q);
+  const yesterdayQ=/(\blast day\b|last day'?s? sale|sale of (the )?last day|akhri din|aakhri din|pichla din|previous day|day before (today|now)|yesterday|kal ki sale|kal ka hisaab|guzray kal|گزشتہ دن|کل کی سیل|پچھلے دن کی سیل)/i.test(q);
   if(latestSaleQ)x.intent='latest_sale';
   if(yesterdayQ && !latestSaleQ)x.period='yesterday';
   const broadOverview=/(tell me everything|everything (of|about)|full (overview|report|summary)|complete (overview|report|summary)|december overview|monthly overview|overall business|poori report|sab kuch|mukammal tafseel|december ka overview|دسمبر.*(جائزہ|تفصیل)|مکمل.*(رپورٹ|تفصیل)|سب کچھ)/i.test(q);
