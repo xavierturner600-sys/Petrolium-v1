@@ -76,16 +76,27 @@
     const raw=atob(j.audio),bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     const mime=String(j.mimeType||"").toLowerCase();
-    if(mime.includes("l16")||mime.includes("pcm")){
-      const m=mime.match(/rate=(\d+)/),rate=m?Number(m[1]):24000;
-      const count=Math.floor(bytes.length/2),buffer=audioContext.createBuffer(1,count,rate),channel=buffer.getChannelData(0);
-      for(let i=0;i<count;i++){let sample=(bytes[i*2]<<8)|bytes[i*2+1];if(sample>=32768)sample-=65536;channel[i]=sample/32768;}
-      await new Promise((resolve,reject)=>{const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);source.onended=resolve;try{source.start(0);}catch(e){reject(e);}});
-    }else{
-      const blob=new Blob([bytes],{type:j.mimeType||"audio/wav"}),url=URL.createObjectURL(blob);
-      try{audio=new Audio(url);await new Promise((resolve,reject)=>{audio.onended=resolve;audio.onerror=()=>reject(new Error("آڈیو چل نہیں سکی"));audio.play().catch(reject);});}
-      finally{if(audio){audio.pause();audio=null;}URL.revokeObjectURL(url);}
+    let buffer=null;
+    // First try native decoding for WAV, MP3 and other browser-supported audio containers.
+    if(!mime.includes("l16")&&!mime.includes("pcm")){
+      try{buffer=await audioContext.decodeAudioData(bytes.buffer.slice(0));}catch{}
     }
+    // Gemini can also return headerless 16-bit PCM, which cannot be played by HTML Audio.
+    if(!buffer){
+      const m=mime.match(/rate=(\d+)/),rate=m?Number(m[1]):24000;
+      const bigEndian=mime.includes("l16");
+      const count=Math.floor(bytes.length/2);
+      if(!count)throw new Error("آڈیو خالی موصول ہوئی");
+      buffer=audioContext.createBuffer(1,count,rate);
+      const channel=buffer.getChannelData(0);
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      for(let i=0;i<count;i++)channel[i]=view.getInt16(i*2,bigEndian)/32768;
+    }
+    await new Promise((resolve,reject)=>{
+      const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);
+      source.onended=resolve;source.onerror=()=>reject(new Error("آڈیو چل نہیں سکی"));
+      try{source.start(0);}catch(e){reject(e);}
+    });
   }
   async function answer(question){
     busy=true;stopAudio();setState("thinking","آپ کا سوال سمجھ رہا ہوں…");
