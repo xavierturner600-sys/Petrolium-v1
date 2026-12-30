@@ -39,26 +39,87 @@ async function assistantAnswer(DB, env, sess, q, canView) {
   const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY);
   const schema={type:'OBJECT',properties:{intent:{type:'STRING',enum:['stock','sales','purchases','cash','bank','service','credit','overview','unknown']},fuel:{type:'STRING',enum:['all','petrol','diesel']},period:{type:'STRING',enum:['today','yesterday','last7','thismonth','all']},language:{type:'STRING',enum:['urdu','roman_urdu','english']}},required:['intent','fuel','period','language']};
   async function askGemini(prompt,structured=false){
-    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:structured?{temperature:0.1,responseMimeType:'application/json',responseSchema:schema}:{temperature:0.35}}),signal:AbortSignal.timeout(25000)});
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:structured?{temperature:0,responseMimeType:'application/json',responseSchema:schema}:{temperature:0.25}}),signal:AbortSignal.timeout(25000)});
     if(!r.ok){const detail=await r.text();console.error('Gemini error',r.status,detail.slice(0,300));if(r.status===429)bad('Gemini free-tier limit reached. Try again shortly.',429);if(r.status===401||r.status===403)bad('Gemini API key is invalid. Check it in Google AI Studio.',502);bad('Gemini is temporarily unavailable. Please try again.',502);}
     const d=await r.json(),t=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();if(!t)bad('Gemini returned an empty response.',502);return t;
   }
-  const today=todayPK(env);let x;
-  try{x=JSON.parse(await askGemini('Classify the user question for a Pakistani petrol pump. Understand English, Urdu and Roman Urdu. Return JSON only. intent: stock, sales, purchases, cash, bank, service, credit, overview, unknown. fuel: all, petrol, diesel. period: today, yesterday, last7, thismonth, all. language: urdu, roman_urdu, english. "kal"/"کل" means yesterday; "aaj"/"آج" means today. Stock means latest dip reading; sales means fuel sold; purchases means fuel bought; cash/bank are receipts; service is service income; credit is customer receivables; overview is general summary. Date in Pakistan: '+today+'. Question: '+q,true));}catch(e){if(e instanceof HttpError)throw e;console.error(e);bad('I could not interpret the question. Please try again.',502);}
+  const today=todayPK(env);
+  let x;
+  try{
+    x=JSON.parse(await askGemini(
+      'Classify the petrol pump dashboard question. Understand English, Urdu script and Roman Urdu. Return JSON only. '+
+      'intent meanings: overview = user asks for everything, full report, complete summary, dashboard overview, monthly overview, December overview, total business, or several business figures together; '+
+      'sales = only fuel sales; purchases = fuel purchases; cash = cash credit received; bank = bank/account receipts; service = service station income only; credit = credit-client balances; stock = latest dip stock. '+
+      'If user says "tell me everything", "everything of December", "December overview", "poori report", "sab kuch", "mukammal tafseel", "December ka overview", classify overview. '+
+      'fuel: all, petrol, diesel. period: today, yesterday, last7, thismonth, all. language: urdu, roman_urdu, english. '+
+      '"kal"/"کل" means yesterday, "aaj"/"آج" means today. If a month name is mentioned and it is the current month, use thismonth; December 2026 is the current month. '+
+      'Pakistan date: '+today+'. User question: '+q,true
+    ));
+  }catch(e){if(e instanceof HttpError)throw e;console.error(e);bad('I could not interpret the question. Please try again.',502);}
+  const lower=q.toLowerCase();
+  const broadOverview=/(tell me everything|everything (of|about)|full (overview|report|summary)|complete (overview|report|summary)|december overview|monthly overview|overall business|poori report|sab kuch|mukammal tafseel|december ka overview|دسمبر.*(جائزہ|تفصیل)|مکمل.*(رپورٹ|تفصیل)|سب کچھ)/i.test(q);
+  if(broadOverview)x.intent='overview';
   const ur=x.language==='urdu',ro=x.language==='roman_urdu',tr=(en,u,r=en)=>ur?u:ro?r:en;
-  const p=['today','yesterday','last7','thismonth','all'].includes(x.period)?x.period:'all';let from='2026-12-01',to=today;
-  if(p==='today')from=to=today;else if(p==='yesterday')from=to=addDays(today,-1);else if(p==='last7')from=addDays(today,-6);else if(p==='thismonth')from=today.slice(0,7)+'-01';
-  const period=p==='today'?tr('today','آج','aaj'):p==='yesterday'?tr('yesterday','کل','kal'):p==='last7'?tr('the last 7 days','گزشتہ 7 دن','pichlay 7 din'):p==='thismonth'?tr('this month','اس مہینے','is mahine'):tr('all available records since 1 December 2026','1 دسمبر 2026 سے اب تک','1 December 2026 se ab tak');
+  const p=['today','yesterday','last7','thismonth','all'].includes(x.period)?x.period:'all';
+  let from='2026-12-01',to=today;
+  if(p==='today')from=to=today;
+  else if(p==='yesterday')from=to=addDays(today,-1);
+  else if(p==='last7')from=addDays(today,-6);
+  else if(p==='thismonth')from=today.slice(0,7)+'-01';
+  const period=p==='today'?tr('today','آج','aaj'):p==='yesterday'?tr('yesterday','کل','kal'):p==='last7'?tr('the last 7 days','گزشتہ 7 دن','pichlay 7 din'):p==='thismonth'?tr('December 2026','دسمبر 2026','December 2026'):tr('1 December 2026 to '+today,'1 دسمبر 2026 سے '+today,'1 December 2026 se '+today);
   const fuel=x.fuel==='petrol'?'Petrol':x.fuel==='diesel'?'Diesel':null;
   const guard=v=>{if(!canView(v))bad(tr('Your account cannot view this information.','آپ کے اکاؤنٹ کو یہ معلومات دیکھنے کی اجازت نہیں ہے۔','Aap ke account ko ye maloomat dekhne ki ijazat nahi.'),403);};
   let facts={};
-  if(x.intent==='stock'){guard('dips');const r=await DB.prepare('SELECT dkey,timing,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();facts=r?{date:r.dkey,timing:r.timing,petrol_litres:r.petrol_stock,diesel_litres:r.diesel_stock,note:'Latest saved dip reading, not live sensor data.'}:{no_saved_stock_reading:true};}
-  else if(x.intent==='sales'||x.intent==='purchases'){const sales=x.intent==='sales';guard(sales?'sales':'purchases');const t=sales?'sales':'purchases',qcol=sales?'lit':'qty',vcol=sales?'amt':'cost';const sql='SELECT fuel,COALESCE(SUM('+qcol+'),0) litres,COALESCE(SUM('+vcol+'),0) amount FROM '+t+' WHERE dkey BETWEEN ?1 AND ?2'+(fuel?' AND fuel=?3':'')+' GROUP BY fuel';const r=fuel?await DB.prepare(sql).bind(from,to,fuel).all():await DB.prepare(sql).bind(from,to).all();facts={type:x.intent,period,totals:r.results||[]};}
-  else if(['cash','bank','service'].includes(x.intent)){guard('sales');const col=x.intent==='cash'?'rcash':x.intent==='bank'?'racc':'service_income';const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();facts={type:x.intent,period,amount:r.total};}
-  else if(x.intent==='credit'){guard('credit');const r=await DB.prepare("SELECT COUNT(*) clients,COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0) receivable FROM (SELECT c.id,c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();facts={type:'credit_summary',active_clients:r.clients,receivable:r.receivable};}
-  else if(x.intent==='overview'){guard('sales');const r=await DB.prepare('SELECT COALESCE(SUM(amt),0) sales,COALESCE(SUM(lit),0) litres,COALESCE(SUM(rcash),0) cash,COALESCE(SUM(racc),0) bank FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();facts={type:'overview',period,...r};if(canView('dips')){const d=await DB.prepare('SELECT dkey,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();facts.stock=d?{date:d.dkey,petrol:d.petrol_stock,diesel:d.diesel_stock}:null;}}
-  else facts={type:'not_supported_or_unclear'};
-  return askGemini('You are the conversational AI assistant for Bismillah Mustafa Petroleum in Pakistan. Answer naturally in the same language and script as the user (Urdu, Roman Urdu or English). Use only the verified database facts; never invent figures or claim actions were taken. Currency is Pakistani rupees (Rs), quantities are litres. Clarify stock is the latest saved dip reading, not live sensor data. If facts do not answer the question, say so. User question: '+q+'\nVerified database facts: '+JSON.stringify(facts));
+  if(x.intent==='stock'){
+    guard('dips');
+    const r=await DB.prepare('SELECT dkey,timing,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();
+    facts=r?{date:r.dkey,timing:r.timing,petrol_litres:r.petrol_stock,diesel_litres:r.diesel_stock,note:'Latest saved dip reading, not live sensor data.'}:{no_saved_stock_reading:true};
+  }else if(x.intent==='sales'||x.intent==='purchases'){
+    const sales=x.intent==='sales';guard(sales?'sales':'purchases');
+    const table=sales?'sales':'purchases',qcol=sales?'lit':'qty',vcol=sales?'amt':'cost';
+    const sql='SELECT fuel,COALESCE(SUM('+qcol+'),0) litres,COALESCE(SUM('+vcol+'),0) amount FROM '+table+' WHERE dkey BETWEEN ?1 AND ?2'+(fuel?' AND fuel=?3':'')+' GROUP BY fuel';
+    const r=fuel?await DB.prepare(sql).bind(from,to,fuel).all():await DB.prepare(sql).bind(from,to).all();
+    facts={type:x.intent,period,totals:r.results||[]};
+  }else if(['cash','bank','service'].includes(x.intent)){
+    guard('sales');
+    const col=x.intent==='cash'?'rcash':x.intent==='bank'?'racc':'service_income';
+    const r=await DB.prepare('SELECT COALESCE(SUM('+col+'),0) total FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to).first();
+    facts={type:x.intent,period,amount:r.total};
+  }else if(x.intent==='credit'){
+    guard('credit');
+    const r=await DB.prepare("SELECT COUNT(*) clients,COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0) receivable FROM (SELECT c.id,c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();
+    facts={type:'credit_summary',active_clients:r.clients,receivable:r.receivable};
+  }else if(x.intent==='overview'){
+    guard('sales');
+    const [byFuel,totals]=await DB.batch([
+      DB.prepare('SELECT fuel,COALESCE(SUM(lit),0) litres,COALESCE(SUM(amt),0) amount FROM sales WHERE dkey BETWEEN ?1 AND ?2 GROUP BY fuel').bind(from,to),
+      DB.prepare('SELECT COALESCE(SUM(amt),0) fuel_sales_amount,COALESCE(SUM(lit),0) fuel_sales_litres,COALESCE(SUM(oil),0) oil_sales,COALESCE(SUM(service_income),0) service_station_income,COALESCE(SUM(cashcr),0) cash_credit_received,COALESCE(SUM(rcash),0) cash_received,COALESCE(SUM(racc),0) bank_received,COALESCE(SUM(exp),0) recorded_expenses,COALESCE(SUM(credit),0) credit_sales,COALESCE(SUM(owner),0) owner_vehicle_sales,COALESCE(SUM(comp),0) company_account_sales FROM sales WHERE dkey BETWEEN ?1 AND ?2').bind(from,to)
+    ]);
+    const by=byFuel.results||[],t=totals.results?.[0]||{};
+    facts={type:'complete_business_overview',period,from,to,fuel_sales_by_type:by,totals:t,
+      definitions:{cash_credit_received:'Cash received from credit clients, recorded in cashcr',cash_received:'Cash receipts recorded in rcash',bank_received:'Bank/account receipts recorded in racc',oil_sales:'Oil sales amount recorded in oil',service_station_income:'Service station income recorded in service_income'},
+      note:'All monetary values are Pakistani rupees. Fuel litres and amounts are grouped by Petrol and Diesel. Do not add cash_credit_received to fuel sales; it is a receipt category.'};
+    if(canView('purchases')){
+      const pr=await DB.prepare('SELECT fuel,COALESCE(SUM(qty),0) litres,COALESCE(SUM(cost),0) amount FROM purchases WHERE dkey BETWEEN ?1 AND ?2 AND opening=0 GROUP BY fuel').bind(from,to).all();
+      facts.fuel_purchases=pr.results||[];
+    }
+    if(canView('credit')){
+      const cr=await DB.prepare("SELECT COUNT(*) clients,COALESCE(SUM(CASE WHEN balance>0 THEN balance ELSE 0 END),0) receivable FROM (SELECT c.id,c.opening_balance+COALESCE(SUM(t.fuel_amount-t.payment),0) balance FROM clients c LEFT JOIN transactions t ON t.client_id=c.id WHERE c.active=1 GROUP BY c.id)").first();
+      facts.credit_clients={active_clients:cr.clients,total_receivable:cr.receivable};
+    }
+    if(canView('dips')){
+      const d=await DB.prepare('SELECT dkey,timing,petrol_stock,diesel_stock FROM dips ORDER BY dkey DESC,id DESC LIMIT 1').first();
+      facts.latest_saved_dip=d?{date:d.dkey,timing:d.timing,petrol_litres:d.petrol_stock,diesel_litres:d.diesel_stock}:null;
+    }
+  }else facts={type:'not_supported_or_unclear'};
+  return askGemini(
+    'You are the clear, helpful business voice assistant for Bismillah Mustafa Petroleum in Pakistan. '+
+    'Answer the user directly in the same language and script they used. Give a complete, organized spoken report when the intent is complete_business_overview. '+
+    'For that report, state the reporting dates first, then Petrol total litres and sales amount, Diesel total litres and sales amount, combined fuel sales litres and amount, oil sales amount, service station income, cash credit received, other cash received, bank/account received, and any supplied purchase, credit-client and latest dip figures. '+
+    'Keep these receipt categories separate; do not double-count or combine them as sales. Clearly say when a category is zero. Format amounts in Pakistani rupees and quantities in litres. Do not omit any supplied metric. '+
+    'Use only verified database facts. Never invent or estimate figures. If a metric is unavailable, say it is unavailable. Never claim stock is live; dip is the latest saved reading. '+
+    'Question: '+q+'\nVerified database facts: '+JSON.stringify(facts)
+  );
 }
 
 async function assistantVoice(env, text) {
