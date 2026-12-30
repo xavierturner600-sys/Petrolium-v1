@@ -75,7 +75,24 @@
   }
   async function speak(text){
     const r=await fetch("/api/assistant/voice",{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"fetch"},body:JSON.stringify({text})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error||"Voice response failed");
+    const j=await r.json();
+    if(!r.ok){
+      const message=j.error||"Voice response failed";
+      // If Gemini TTS is rate-limited, use the device's built-in speech voice as a fallback.
+      if(r.status===429&&"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window){
+        setState("speaking","Gemini voice is busy. Using device voice…");
+        await new Promise((resolve,reject)=>{
+          window.speechSynthesis.cancel();
+          const utterance=new SpeechSynthesisUtterance(text);
+          utterance.lang=/[\\u0600-\\u06ff]/.test(text)?"ur-PK":"en-US";
+          utterance.rate=0.94;utterance.pitch=0.92;
+          utterance.onend=resolve;utterance.onerror=()=>reject(new Error("Device voice could not play"));
+          window.speechSynthesis.speak(utterance);
+        });
+        return;
+      }
+      throw new Error(message);
+    }
     if(!j.audio)throw new Error("آواز موصول نہیں ہوئی");
     setState("speaking","میں جواب دے رہا ہوں…");await ensureAudioContext();
     const raw=atob(j.audio),bytes=new Uint8Array(raw.length);
